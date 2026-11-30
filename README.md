@@ -2,6 +2,12 @@
 
 这是备赛工作区。核心目的：**在这里开的任何一个新对话，不用我自我介绍，AI 就知道我是谁、在做什么、按什么规矩配合我。**
 
+## 仓库
+
+- GitHub：https://github.com/LeonisK/gcc-vision （main 分支）
+- 日常提交：`git add -A` → `git commit -m "说明"` → `git push`
+- 推送失败（Connection reset）是网络问题，隔一会儿重试即可；必要时临时挂代理：`git config --global http.proxy http://127.0.0.1:7890`
+
 ## 新对话怎么用
 
 直接在对话里说事就行，比如"帮我看看这个摄像头选型"、"继续上周的物料识别"。AI 会在第一次请求时自动读到根目录的 AGENTS.md。
