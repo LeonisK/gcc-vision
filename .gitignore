@@ -7,3 +7,9 @@ venv/
 .idea/
 Thumbs.db
 desktop.ini
+
+# 运行时产物：图片/视频/调试图不进 git（data/calib/images 里的标定原图要留着，不忽略）
+data/captures/*
+data/videos/*
+data/debug/*
+config/calibration.prev.json
