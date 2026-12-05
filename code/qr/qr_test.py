@@ -913,12 +913,15 @@ def _capture_cell(cam, run, decoders, dist, angle, args, truth, prompt):
     ok_primary = 0
     measured = []
     lost = 0
+    first_frame = None
     for trial in range(args.trials):
         frame = cam.read()
         if frame is None:
             lost += 1
             continue
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        if first_frame is None:
+            first_frame = gray.copy()
         view = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
         primary = None
         msgs = []
@@ -961,6 +964,12 @@ def _capture_cell(cam, run, decoders, dist, angle, args, truth, prompt):
         return -1, []
     if lost:
         warn(f"这一档丢了 {lost}/{args.trials} 帧，解码率按实际收到的帧算")
+    if ok_primary == 0 and first_frame is not None:
+        # 一帧都没解出时必须留证据：是"码太小"还是"板子根本不在画面里"，
+        # 这两件事的处置完全不同，光看 0% 分不出来。
+        shot = run.out_dir / f"fail_{dist:.2f}m_{angle:+.0f}deg.png"
+        imwrite(shot, first_frame)
+        info(f"这一档没有解出，已存现场帧 {rel_to_root(shot)}")
     return ok_primary, measured
 
 
@@ -1065,6 +1074,11 @@ def run_camera(args):
 
             idx += 1
     finally:
+        # --focus 是临时覆盖，跑完还给 profile，免得相机停在别的档位、
+        # 和 calibration.json 里记的 focus 对不上
+        if args.focus is not None and want.get("focus") is not None:
+            cam.set_prop("focus", want["focus"])
+            info(f"focus 已还原到 profile 值 {want['focus']}")
         cv2.destroyAllWindows()
         cam.close()
 

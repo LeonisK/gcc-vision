@@ -1,0 +1,9 @@
+﻿mode,decoder,distance_m,angle_deg,trial,qr_px,module_px,ok,fmt_ok,data,expected,reason,ms,d_actual_m,yaw_actual_deg,d_measured_m
+camera,opencv,1.5,0.0,0,75.68,2.61,False,False,,,检出但解码失败,60.853,1.5,0.0,
+camera,opencv,1.5,0.0,1,75.68,2.61,False,False,,,没检出码,33.459,1.5,0.0,
+camera,opencv,1.5,0.0,2,75.68,2.61,False,False,,,检出但解码失败,63.27,1.5,0.0,
+camera,opencv,1.5,0.0,3,75.68,2.61,False,False,,,检出但解码失败,60.276,1.5,0.0,
+camera,opencv,1.5,0.0,4,75.68,2.61,False,False,,,没检出码,43.622,1.5,0.0,
+camera,opencv,1.5,0.0,5,75.68,2.61,False,False,,,检出但解码失败,64.832,1.5,0.0,
+camera,opencv,1.5,0.0,6,75.68,2.61,False,False,,,检出但解码失败,63.916,1.5,0.0,
+camera,opencv,1.5,0.0,7,75.68,2.61,False,False,,,检出但解码失败,60.37,1.5,0.0,
