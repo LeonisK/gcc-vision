@@ -8,9 +8,10 @@
     python tools/make_qr.py --quiet 0              # 白边不占 80mm，码本体 80mm
 
 产物（data/qr_samples/）：
+    qr_<文本>_A4.pdf              ★ 直接打印的 A4 PDF（80mm 已调好，无需设置缩放）
     qr_<文本>.svg                 矢量二维码，按毫米定尺寸
     qr_<文本>.png                 300 dpi 位图，便于屏幕/程序测试
-    qr_<文本>_print_A4.html       打印页：第 1 页干净二维码板，第 2 页说明+100mm 标尺
+    qr_<文本>_print_A4.html       网页打印页（备用）：第 1 页干净二维码板，第 2 页说明+100mm 标尺
 
 规则依据：二维码板 A4，码位于中间，尺寸 80×80mm（含边框），内容为 4 组三位数用 + 连接。
 “含边框”有歧义：本工具默认把 4 模块白边算进 80mm（偏保守）；如果现场 80mm 指码本体，
@@ -43,6 +44,14 @@ def make_qr(text: str, ec: str = "Q") -> np.ndarray:
     return qr
 
 
+def crop_to_symbol(qr: np.ndarray) -> np.ndarray:
+    """OpenCV 编码器自带 2 模块白边；先裁到黑白码本体，再按标准补 quiet。"""
+    ys, xs = np.where(qr < 128)
+    if len(ys) == 0:
+        return qr
+    return qr[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+
+
 def add_quiet(qr: np.ndarray, quiet: int) -> np.ndarray:
     if quiet <= 0:
         return qr
@@ -68,6 +77,43 @@ def build_svg(qr: np.ndarray, size_mm: float) -> str:
 def build_png(qr: np.ndarray, size_mm: float, dpi: int = 300) -> np.ndarray:
     px = max(1, int(round(size_mm / 25.4 * dpi)))
     return cv2.resize(qr, (px, px), interpolation=cv2.INTER_NEAREST)
+
+
+def build_pdf(qr: np.ndarray, size_mm: float, path: Path, text: str):
+    """用 PyMuPDF 画矢量 A4 PDF：页面 210×297mm，码 80×80mm 居中。"""
+    try:
+        import fitz  # PyMuPDF
+    except ImportError:
+        return None
+    mm = 72.0 / 25.4
+    page_w, page_h = 210 * mm, 297 * mm
+    doc = fitz.open()
+    page = doc.new_page(width=page_w, height=page_h)
+    n = qr.shape[0]
+    box = size_mm * mm
+    x0 = (page_w - box) / 2.0
+    y0 = (page_h - box) / 2.0
+    module = box / n
+    for y in range(n):
+        for x in range(n):
+            if qr[y, x] < 128:
+                rect = fitz.Rect(
+                    x0 + x * module,
+                    y0 + y * module,
+                    x0 + (x + 1) * module,
+                    y0 + (y + 1) * module,
+                )
+                page.draw_rect(rect, color=None, fill=(0, 0, 0), width=0)
+    doc.set_metadata(
+        {
+            "title": f"QR {text}",
+            "author": "gcc-vision",
+            "subject": f"{size_mm:g}mm QR sample on A4",
+        }
+    )
+    doc.save(str(path), deflate=True, garbage=3)
+    doc.close()
+    return path
 
 
 def ruler_svg(length_mm: float = 100.0, height_mm: float = 12.0) -> str:
@@ -158,6 +204,7 @@ def main(argv=None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     qr = make_qr(args.text, args.ec)
+    qr = crop_to_symbol(qr)
     qr = add_quiet(qr, args.quiet)
     svg = build_svg(qr, args.size_mm)
     png = build_png(qr, args.size_mm)
@@ -166,6 +213,7 @@ def main(argv=None) -> int:
     code_mm = module_mm * (n - 2 * args.quiet)
 
     safe = re.sub(r"[^0-9A-Za-z_+-]+", "_", args.text)[:40] or "qr"
+    pdf_path = out_dir / f"qr_{safe}_A4.pdf"
     svg_path = out_dir / f"qr_{safe}.svg"
     png_path = out_dir / f"qr_{safe}.png"
     html_path = out_dir / f"qr_{safe}_print_A4.html"
@@ -174,6 +222,7 @@ def main(argv=None) -> int:
     html_path.write_text(
         build_html(svg, args.text, args.size_mm, args.quiet, n, args.ec), encoding="utf-8"
     )
+    pdf_result = build_pdf(qr, args.size_mm, pdf_path, args.text)
 
     # 自检：用 OpenCV 解码生成图
     ok, data, _ = False, "", None
@@ -185,9 +234,11 @@ def main(argv=None) -> int:
     print("纠错/模块 :", args.ec, f"{n} modules（含 {args.quiet} 模块白边）")
     print("物理尺寸  :", f"外框 {args.size_mm:g} mm，黑白码本体 {code_mm:.1f} mm，单模块 {module_mm:.2f} mm")
     print("自检解码  :", "OK" if ok else f"FAIL（得到 {data!r}）")
-    print("文件      :", svg_path.relative_to(ROOT), png_path.relative_to(ROOT), html_path.relative_to(ROOT))
+    print("文件      :", pdf_path.relative_to(ROOT) if pdf_result else "（未生成 PDF：pip install pymupdf）",
+          svg_path.relative_to(ROOT), png_path.relative_to(ROOT), html_path.relative_to(ROOT))
     print()
-    print("打印：用浏览器打开 print_A4.html，A4、缩放 100%、关“适合页面”；量第 2 页 100mm 标尺。")
+    print(f"打印：直接打开 {pdf_path.name}，A4、实际大小/100%（PDF 页面已按 A4 排好，码外框 {args.size_mm:g}mm）；")
+    print(f"      黑白码本体约 {code_mm:.1f} mm，可用尺子量黑边确认打印比例。")
     return 0 if ok else 1
 
 
