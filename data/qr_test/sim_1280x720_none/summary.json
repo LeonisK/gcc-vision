@@ -1,0 +1,178 @@
+{
+  "tag": "sim_1280x720_none",
+  "created_at": "2026-12-05 21:40:16",
+  "args": {
+    "source": "sim",
+    "profile": null,
+    "source_index": null,
+    "distances": "0.5,0.8,1.0,1.5",
+    "angles": "0,30,-30",
+    "trials": 15,
+    "max_frames": 600,
+    "size": "1280x720",
+    "pdf": null,
+    "qr_mm": 80.0,
+    "modules": 29,
+    "expect": null,
+    "degrade": "none",
+    "blur": null,
+    "noise": null,
+    "jpeg": null,
+    "illum": null,
+    "calibration": "config/calibration.json",
+    "decoder": "opencv",
+    "threads": 1,
+    "supersample": 3.0,
+    "jitter_dist": 0.02,
+    "jitter_angle": 2.0,
+    "jitter_roll": 3.0,
+    "jitter_offset_mm": 25.0,
+    "seed": 0,
+    "out": "data/qr_test",
+    "tag": null,
+    "list_decoders": false,
+    "decoder_list": "['opencv']"
+  },
+  "intrinsics": {
+    "fx": 946.0578733248899,
+    "fy": 942.09566739247,
+    "cx": 640.0,
+    "cy": 360.0,
+    "calib_image_size": [
+      1280,
+      720
+    ],
+    "file": "config/calibration.json",
+    "profile": "c920_720p"
+  },
+  "degrade": {
+    "blur": 0.0,
+    "noise": 0.0,
+    "jpeg": null,
+    "illum": 0.0,
+    "vignette": 0.0
+  },
+  "expected": "452+321+254+312",
+  "cells": [
+    {
+      "decoder": "opencv",
+      "distance_m": 0.5,
+      "angle_deg": -30.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 149.9,
+      "ms_p50": 29.0
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.5,
+      "angle_deg": 0.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 151.3,
+      "ms_p50": 30.7
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.5,
+      "angle_deg": 30.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 150.2,
+      "ms_p50": 29.3
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.8,
+      "angle_deg": -30.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 95.9,
+      "ms_p50": 29.9
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.8,
+      "angle_deg": 0.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 96.0,
+      "ms_p50": 29.3
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.8,
+      "angle_deg": 30.0,
+      "trials": 15,
+      "ok": 15,
+      "rate": 1.0,
+      "qr_px": 93.4,
+      "ms_p50": 29.2
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.0,
+      "angle_deg": -30.0,
+      "trials": 15,
+      "ok": 13,
+      "rate": 0.8667,
+      "qr_px": 75.8,
+      "ms_p50": 29.1
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.0,
+      "angle_deg": 0.0,
+      "trials": 15,
+      "ok": 12,
+      "rate": 0.8,
+      "qr_px": 74.4,
+      "ms_p50": 29.1
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.0,
+      "angle_deg": 30.0,
+      "trials": 15,
+      "ok": 14,
+      "rate": 0.9333,
+      "qr_px": 76.6,
+      "ms_p50": 29.1
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.5,
+      "angle_deg": -30.0,
+      "trials": 15,
+      "ok": 0,
+      "rate": 0.0,
+      "qr_px": 50.5,
+      "ms_p50": 16.9
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.5,
+      "angle_deg": 0.0,
+      "trials": 15,
+      "ok": 2,
+      "rate": 0.1333,
+      "qr_px": 49.8,
+      "ms_p50": 18.0
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 1.5,
+      "angle_deg": 30.0,
+      "trials": 15,
+      "ok": 0,
+      "rate": 0.0,
+      "qr_px": 51.5,
+      "ms_p50": 17.0
+    }
+  ]
+}

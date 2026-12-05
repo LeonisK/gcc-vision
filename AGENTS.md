@@ -67,9 +67,9 @@
 
 - docs/ 项目档案、决策记录、任务表、参考资料笔记
 - code/ 视觉代码（按功能分子目录）
-- code/common/ 公共库（相机/配置/标定/可视化）；code/capture/ 阶段0 取图；code/calib/ 阶段1 标定
+- code/common/ 公共库（相机/配置/标定/可视化）；code/capture/ 阶段0 取图；code/calib/ 阶段1 标定；code/qr/ 阶段2 二维码（qr_test.py 解码率测试，qr_reader.py 待写）
 - config/ 配置：camera.json（相机多 profile）、calibration.json（标定产物，阶段2-5 共用）
-- data/ 测试图片、视频、标定图、样本；我补充的参考资料也放这里
+- data/ 测试图片、视频、标定图、样本；我补充的参考资料也放这里。data/qr_samples/ 二维码样本（A4 PDF 可直接打印），data/qr_test/ 解码率测试产物
 - data/参考/视觉培训/ 组里发的视觉培训包（PDF / docx / 提取出的 txt）
 - tools/ 一次性小脚本（生成可打印棋盘格、合成图像自测、阶段0-1 一键验收）
 

@@ -1,0 +1,63 @@
+{
+  "tag": "file_qr_452+321+254+312",
+  "created_at": "2026-12-05 21:45:17",
+  "args": {
+    "source": "data\\qr_samples\\qr_452+321+254+312.png",
+    "profile": null,
+    "source_index": "data\\qr_samples\\qr_452+321+254+312.png",
+    "distances": "0.5,0.8,1.0,1.5",
+    "angles": "0,30,-30",
+    "trials": 15,
+    "max_frames": 600,
+    "size": "1280x720",
+    "pdf": null,
+    "qr_mm": 80.0,
+    "modules": 29,
+    "expect": null,
+    "degrade": "real",
+    "blur": null,
+    "noise": null,
+    "jpeg": null,
+    "illum": null,
+    "calibration": "config/calibration.json",
+    "decoder": "opencv,aruco",
+    "threads": 1,
+    "supersample": 3.0,
+    "jitter_dist": 0.02,
+    "jitter_angle": 2.0,
+    "jitter_roll": 3.0,
+    "jitter_offset_mm": 25.0,
+    "seed": 0,
+    "out": "data/qr_test",
+    "tag": null,
+    "list_decoders": false,
+    "decoder_list": "['opencv', 'aruco']"
+  },
+  "intrinsics": {
+    "fx": 946.0578733248899
+  },
+  "degrade": {},
+  "expected": null,
+  "cells": [
+    {
+      "decoder": "aruco",
+      "distance_m": 0.0,
+      "angle_deg": 0.0,
+      "trials": 1,
+      "ok": 1,
+      "rate": 1.0,
+      "qr_px": 0.0,
+      "ms_p50": 37.1
+    },
+    {
+      "decoder": "opencv",
+      "distance_m": 0.0,
+      "angle_deg": 0.0,
+      "trials": 1,
+      "ok": 1,
+      "rate": 1.0,
+      "qr_px": 0.0,
+      "ms_p50": 63.8
+    }
+  ]
+}
