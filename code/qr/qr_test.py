@@ -494,6 +494,7 @@ class Run:
         self.fx = None
         self.modules = 29
         self.qr_mm = 80.0
+        self.symbol_mm = 80.0 * 21 / 29  # 码本体（不含白边）边长，用来反推距离
         self.degrade = {}
 
     def add(self, row):
@@ -571,7 +572,8 @@ class Run:
     # ---- 落盘
     def save(self, extra):
         fields = ["mode", "decoder", "distance_m", "angle_deg", "trial", "qr_px", "module_px",
-                  "ok", "fmt_ok", "data", "expected", "reason", "ms", "d_actual_m", "yaw_actual_deg"]
+                  "ok", "fmt_ok", "data", "expected", "reason", "ms", "d_actual_m", "yaw_actual_deg",
+                  "d_measured_m"]
         csv_path = self.out_dir / "trials.csv"
         with csv_path.open("w", newline="", encoding="utf-8-sig") as fh:
             writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
@@ -730,6 +732,7 @@ def run_sim(args):
     run.fx = intrin["fx"]
     run.modules = args.modules
     run.qr_mm = args.qr_mm
+    run.symbol_mm = args.qr_mm * max(1, args.modules - 2 * args.quiet) / max(1, args.modules)
     run.degrade = degrade
     decoders = build_decoders(args.decoder_list)
     distances = sorted(parse_floats(args.distances))
@@ -823,6 +826,144 @@ def _hud(frame, lines):
     return draw_hud(frame, [str(v) for v in lines])
 
 
+_PROBE_DETECTOR = None
+
+
+def _probe_distance(gray, fx, symbol_mm):
+    """摆位时实时估距离，给操作员反馈；解不出就返回 None。"""
+    global _PROBE_DETECTOR
+    if not fx or not symbol_mm:
+        return None
+    try:
+        if _PROBE_DETECTOR is None:
+            _PROBE_DETECTOR = cv2.QRCodeDetector()
+        data, pts, _ = _PROBE_DETECTOR.detectAndDecode(gray)
+        if not data:
+            return None
+        return _distance_from_points(pts, fx, symbol_mm)
+    except Exception:
+        return None
+
+
+def _wait_action(cam, prompt, auto_seconds, fx=None, symbol_mm=None):
+    """停在某一档等操作员：返回 run / skip / back / quit。
+
+    auto_seconds > 0 时是无人值守模式：倒计时结束自动开抓，操作员只管照屏幕提示
+    挪板子，全程不按键。这样"调用摄像头"可以由脚本自己跑完。
+    """
+    started = None
+    lost = 0
+    while True:
+        frame = cam.read()
+        if frame is None:
+            lost += 1
+            if lost >= 60:  # 连续约 2 秒拿不到帧才算真断了
+                fail("连续读不到画面，检查 USB 线/相机是否被别的程序占用")
+                return "quit"
+            time.sleep(0.03)
+            continue
+        lost = 0
+        if auto_seconds > 0:
+            now = time.perf_counter()
+            started = started or now
+            left = auto_seconds - (now - started)
+            if left <= 0:
+                return "run"
+            lines = [prompt, f"MOVE BOARD NOW  -  capturing in {left:.0f}s"]
+            live = _probe_distance(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), fx, symbol_mm)
+            lines.append(f"detected at {live:.2f} m  (OK = right)" if live
+                         else "no code decoded yet (too far, or not in view)")
+            lines.append("press q to abort")
+            view = _hud(frame, lines)
+            cv2.putText(view, f"{left:.0f}", (view.shape[1] - 120, 120),
+                        cv2.FONT_HERSHEY_SIMPLEX, 3.0, (0, 255, 255), 6, cv2.LINE_AA)
+        else:
+            view = _hud(frame, [prompt, "[SPACE] capture  [s] skip  [b] back  [q] quit"])
+        cv2.imshow("qr_test", view)
+        key = cv2.waitKey(1) & 0xFF
+        if key in (27, ord("q")):
+            return "quit"
+        if auto_seconds <= 0:
+            if key == ord("s"):
+                return "skip"
+            if key == ord("b"):
+                return "back"
+            if key == 32:
+                return "run"
+
+
+def _distance_from_points(points, fx, symbol_mm):
+    """由检出的码本体四角反推距离：d = fx · 码本体边长 ÷ 平均边像素。
+
+    顺便当成"操作员有没有把板子放到位"的检查：和标称距离差得多就说明没摆对。
+    """
+    if points is None or not fx or not symbol_mm:
+        return None
+    p = np.reshape(points, (-1, 2)).astype(np.float64)
+    if len(p) != 4:
+        return None
+    edge = float(np.mean([np.linalg.norm(p[i] - p[(i + 1) % 4]) for i in range(4)]))
+    if edge <= 1.0:
+        return None
+    return fx * symbol_mm / edge / 1000.0
+
+
+def _capture_cell(cam, run, decoders, dist, angle, args, truth, prompt):
+    """抓一档：args.trials 帧，逐帧跑全部解码器。返回 (主解码器成功率帧数, [测得距离])。"""
+    ok_primary = 0
+    measured = []
+    lost = 0
+    for trial in range(args.trials):
+        frame = cam.read()
+        if frame is None:
+            lost += 1
+            continue
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        view = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        primary = None
+        msgs = []
+        for dec in decoders:
+            res = dec.decode(gray)
+            d_meas = _distance_from_points(res["points"], run.fx, run.symbol_mm)
+            if d_meas:
+                measured.append(d_meas)
+            row = {
+                "mode": "camera", "decoder": dec.name, "distance_m": dist,
+                "angle_deg": angle, "trial": trial,
+                "qr_px": round((run.fx or 0.0) * run.qr_mm / (dist * 1000.0), 2),
+                "module_px": round((run.fx or 0.0) * run.qr_mm / (dist * 1000.0) / max(1, args.modules), 3),
+                "ok": bool(res["ok"]),
+                "fmt_ok": bool(res["ok"] and QR_FORMAT.fullmatch(res["data"] or "")),
+                "data": res["data"], "expected": truth or "", "reason": res["reason"],
+                "ms": round(res["ms"], 3), "d_actual_m": dist, "yaw_actual_deg": angle,
+                "d_measured_m": round(d_meas, 3) if d_meas else "",
+            }
+            run.add(row)
+            cell = run.cells[(dec.name, dist, angle)]
+            tile = (gray, res["points"], None)
+            cell["last_tile"] = tile
+            if not (res["ok"] and row["fmt_ok"]):
+                cell["fail_tile"] = tile
+            if dec is decoders[0]:
+                primary = res
+                ok_primary += 1 if (res["ok"] and row["fmt_ok"]) else 0
+            msgs.append(f"{dec.name}:{'OK ' if res['ok'] else '-- '}{res['data'][:16]}")
+        view = _hud(view, [prompt, msgs[0] if msgs else "", f"{trial + 1}/{args.trials}"])
+        if primary and primary["points"] is not None:
+            color = (0, 255, 0) if primary["ok"] else (0, 0, 255)
+            cv2.polylines(view, [np.round(np.reshape(primary["points"], (-1, 2))).astype(np.int32)],
+                          True, color, 2, cv2.LINE_AA)
+        cv2.imshow("qr_test", view)
+        cv2.waitKey(1)
+    if lost == args.trials:
+        # 相机一帧都没给：这是采集故障，绝不能算成"解码率 0%"
+        fail(f"这一档相机一帧都没给（{lost}/{args.trials}），跳过，不计入统计")
+        return -1, []
+    if lost:
+        warn(f"这一档丢了 {lost}/{args.trials} 帧，解码率按实际收到的帧算")
+    return ok_primary, measured
+
+
 def run_camera(args):
     from common.camera import Camera
     from common.config import load_config
@@ -850,6 +991,7 @@ def run_camera(args):
     run = Run(args, tag)
     run.modules = args.modules
     run.qr_mm = args.qr_mm
+    run.symbol_mm = args.qr_mm * max(1, args.modules - 2 * args.quiet) / max(1, args.modules)
 
     try:
         intrin = load_intrinsics(args.calibration, width, height)
@@ -861,6 +1003,23 @@ def run_camera(args):
     if is_file:
         return _run_on_media(cam, run, decoders, args)
 
+    if args.focus is not None:
+        cam.set_prop("focus", args.focus)
+        time.sleep(0.4)
+        info(f"按 --focus {args.focus:g} 覆盖，读回 {cam.get_prop('focus')}")
+
+    # 后端静默回退会让 focus 失效（实测 MSMF 上 focus 读回 0、gain 读回 0），
+    # 解码率本身不受内参影响，但对焦直接决定成败，所以必须核对实际生效值。
+    want = (profile.get("controls") or {})
+    expect_focus = args.focus if args.focus is not None else want.get("focus")
+    got_focus = cam.get_prop("focus")
+    got_exp = cam.get_prop("exposure")
+    info(f"实际生效：backend={cam.backend} focus={got_focus} exposure={got_exp}"
+         f"（期望 focus={expect_focus} exposure={want.get('exposure')}）")
+    if expect_focus is not None and got_focus is not None and abs(got_focus - expect_focus) > 1:
+        warn(f"focus 没生效（读回 {got_focus}，要求 {expect_focus}）：多半是 DSHOW 打不开、"
+             "静默回退到 MSMF 了。解码率对焦点极其敏感，这一轮数据不可信！")
+
     try:
         cv2.namedWindow("qr_test", cv2.WINDOW_NORMAL)
         cv2.resizeWindow("qr_test", 960, 540)
@@ -869,76 +1028,41 @@ def run_camera(args):
         raise SystemExit(f"[FAIL] 开不了窗口（{exc}）；无人值守请用 --source <图片或录像>")
 
     truth = args.expect
+    auto = float(args.auto or 0.0)
     title("实拍模式")
-    print("  把 80mm 码板（A4、100% 打印）按提示摆好，用尺子量镜头到码面的距离，然后按键：")
-    print("    [空格] 抓这一档并判分    [s] 跳过    [b] 回上一档    [q] 结束出报告")
+    if auto > 0:
+        print(f"  无人值守扫档：每档 {auto:.0f} 秒倒计时后自动抓 {args.trials} 帧，全程不用按键。")
+        print("  看摄像头窗口，按屏幕上的 DIST / YAW 摆板子；要中止按 q。")
+    else:
+        print("  把 80mm 码板（A4、100% 打印）按提示摆好，用尺子量镜头到码面的距离，然后按键：")
+        print("    [空格] 抓这一档并判分    [s] 跳过    [b] 回上一档    [q] 结束出报告")
 
     cells = [(d, a) for d in distances for a in angles]
     idx = 0
-    quit_ = False
     try:
+        if auto > 0:
+            print(f"  即将扫 {len(cells)} 档（{len(distances)} 个距离 × {len(angles)} 个角度），"
+                  f"约 {len(cells) * (auto + args.trials * 0.15):.0f} 秒。")
+            if _wait_action(cam, "QR SWEEP STARTING - get the printed board ready", 10.0) == "quit":
+                raise SystemExit(0)
         while idx < len(cells):
             dist, angle = cells[idx]
-            prompt = f"DIST {dist:.2f} m  YAW {angle:+.0f} deg  ({idx + 1}/{len(cells)})"
-            action = None
-            while action is None:
-                frame = cam.read()
-                if frame is None:
-                    fail("读不到画面，检查相机是否被占用")
-                    break
-                cv2.imshow("qr_test", _hud(frame.copy(),
-                                           [prompt, "[SPACE] capture  [s] skip  [b] back  [q] quit"]))
-                key = cv2.waitKey(1) & 0xFF
-                if key in (27, ord("q")):
-                    quit_ = True
-                    action = "quit"
-                elif key == ord("s"):
-                    idx += 1
-                    action = "next"
-                elif key == ord("b"):
-                    idx = max(0, idx - 1)
-                    action = "next"
-                elif key == 32:
-                    action = "run"
-            if action != "run":
-                if quit_:
-                    break
+            prompt = f"DIST {dist:.2f} m   YAW {angle:+.0f} deg   ({idx + 1}/{len(cells)})"
+            action = _wait_action(cam, prompt, auto, run.fx, run.symbol_mm)
+            if action == "quit":
+                break
+            if action == "back":
+                idx = max(0, idx - 1)
                 continue
+            if action == "skip":
+                idx += 1
+                continue
+            got, measured = _capture_cell(cam, run, decoders, dist, angle, args, truth, prompt)
+            if got >= 0:
+                extra = (f"   测得距离 {np.mean(measured):.2f} m" if measured
+                         else "   （没解出，无法测距）")
+                print(f"  {dist:.2f} m  yaw {angle:+.0f}°   {got}/{args.trials} 帧解出{extra}")
 
-            for trial in range(args.trials):
-                frame = cam.read()
-                if frame is None:
-                    continue
-                msgs = []
-                primary = None
-                for dec in decoders:
-                    res = dec.decode(frame)
-                    row = {
-                        "mode": "camera", "decoder": dec.name, "distance_m": dist,
-                        "angle_deg": angle, "trial": trial,
-                        "qr_px": round((run.fx or 0.0) * args.qr_mm / (dist * 1000.0), 2),
-                        "module_px": round((run.fx or 0.0) * args.qr_mm / (dist * 1000.0) / args.modules, 3),
-                        "ok": bool(res["ok"]),
-                        "fmt_ok": bool(res["ok"] and QR_FORMAT.fullmatch(res["data"] or "")),
-                        "data": res["data"], "expected": truth or "", "reason": res["reason"],
-                        "ms": round(res["ms"], 3), "d_actual_m": dist, "yaw_actual_deg": angle,
-                    }
-                    run.add(row)
-                    cell = run.cells[(dec.name, dist, angle)]
-                    tile = (cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), res["points"], None)
-                    cell["last_tile"] = tile
-                    if not (res["ok"] and row["fmt_ok"]):
-                        cell["fail_tile"] = tile
-                    msgs.append(f"{dec.name}:{'OK ' if res['ok'] else '-- '}{res['data'][:16]}")
-                    if primary is None:
-                        primary = res
-                view = _hud(frame, [prompt, msgs[0] if msgs else "", f"{trial + 1}/{args.trials}"])
-                if primary and primary["points"] is not None:
-                    color = (0, 255, 0) if primary["ok"] else (0, 0, 255)
-                    cv2.polylines(view, [np.round(np.reshape(primary["points"], (-1, 2))).astype(np.int32)],
-                                  True, color, 2, cv2.LINE_AA)
-                cv2.imshow("qr_test", view)
-                cv2.waitKey(1)
             idx += 1
     finally:
         cv2.destroyAllWindows()
@@ -1013,12 +1137,17 @@ def build_parser():
     p.add_argument("--distances", default=DEFAULT_DISTANCES, help="测试距离（米，逗号分隔）")
     p.add_argument("--angles", default=DEFAULT_ANGLES, help="偏航角（度，逗号分隔，正负=左右偏）")
     p.add_argument("--trials", type=int, default=15, help="每格帧数")
+    p.add_argument("--auto", type=float, default=0.0,
+                   help="实拍无人值守：每档倒计时几秒后自动抓帧（0=手动按键控制）")
+    p.add_argument("--focus", type=float, default=None,
+                   help="实拍时强制设成这个 focus 档位（不填就用 profile 里的值）")
     p.add_argument("--max-frames", type=int, default=600, help="文件模式最多读多少帧")
     p.add_argument("--size", default="1280x720", help="画面尺寸；1080p 写 1920x1080（合成模式）")
     p.add_argument("--pdf", default=None, help="二维码 PDF，默认自动找 data/qr_samples/qr_*_A4.pdf")
     p.add_argument("--qr-mm", type=float, default=80.0, help="码外框物理尺寸 mm")
     p.add_argument("--modules", type=int, default=29,
                    help="外框内的模块数（29=21 码+8 白边；码本体 80mm 时填 21）")
+    p.add_argument("--quiet", type=int, default=4, help="码外框内每边的白边模块数（算码本体尺寸用）")
     p.add_argument("--expect", default=None, help="期望解码内容；默认由近距合成图解出")
     p.add_argument("--degrade", choices=sorted(DEGRADE_PRESETS), default="real", help="退化预设（合成用）")
     p.add_argument("--blur", type=float, default=None, help="覆盖离焦模糊 σ（像素）")

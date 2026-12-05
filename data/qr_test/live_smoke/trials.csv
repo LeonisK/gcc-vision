@@ -1,0 +1,6 @@
+﻿mode,decoder,distance_m,angle_deg,trial,qr_px,module_px,ok,fmt_ok,data,expected,reason,ms,d_actual_m,yaw_actual_deg,d_measured_m
+camera,opencv,0.5,0.0,0,151.37,5.22,True,True,452+321+254+312,,,34.989,0.5,0.0,0.327
+camera,opencv,0.5,0.0,1,151.37,5.22,True,True,452+321+254+312,,,31.511,0.5,0.0,0.328
+camera,opencv,0.5,0.0,2,151.37,5.22,True,True,452+321+254+312,,,31.668,0.5,0.0,0.329
+camera,opencv,0.5,0.0,3,151.37,5.22,True,True,452+321+254+312,,,32.897,0.5,0.0,0.328
+camera,opencv,0.5,0.0,4,151.37,5.22,True,True,452+321+254+312,,,31.182,0.5,0.0,0.327

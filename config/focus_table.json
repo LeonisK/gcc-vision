@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-05 22:16:07",
+  "profile": "c920_720p",
+  "note": "读码时车停稳、距离固定，按实测停车距离查这张表设 focus；不要用自动对焦。",
+  "entries": [
+    {
+      "distance_m": 0.8,
+      "best_focus_by_sharpness": 0,
+      "sharpness": 2243.2,
+      "decode_at_best": "8/8",
+      "best_focus_by_decode": 0,
+      "decode_best": "8/8",
+      "curve": [
+        {
+          "focus": 0,
+          "sharpness": 2243.2,
+          "decode": 8
+        },
+        {
+          "focus": 10,
+          "sharpness": 2148.2,
+          "decode": 5
+        },
+        {
+          "focus": 20,
+          "sharpness": 552.4,
+          "decode": 0
+        },
+        {
+          "focus": 30,
+          "sharpness": 26.7,
+          "decode": 0
+        },
+        {
+          "focus": 40,
+          "sharpness": 13.2,
+          "decode": 0
+        },
+        {
+          "focus": 50,
+          "sharpness": 0.4,
+          "decode": 0
+        },
+        {
+          "focus": 60,
+          "sharpness": 2.9,
+          "decode": 0
+        },
+        {
+          "focus": 70,
+          "sharpness": 1.1,
+          "decode": 0
+        },
+        {
+          "focus": 80,
+          "sharpness": 4.5,
+          "decode": 0
+        },
+        {
+          "focus": 90,
+          "sharpness": 4.2,
+          "decode": 0
+        },
+        {
+          "focus": 100,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 110,
+          "sharpness": 4.3,
+          "decode": 0
+        },
+        {
+          "focus": 120,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 130,
+          "sharpness": 4.3,
+          "decode": 0
+        },
+        {
+          "focus": 140,
+          "sharpness": 4.3,
+          "decode": 0
+        },
+        {
+          "focus": 150,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 160,
+          "sharpness": 4.3,
+          "decode": 0
+        },
+        {
+          "focus": 170,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 180,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 190,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 200,
+          "sharpness": 4.4,
+          "decode": 0
+        },
+        {
+          "focus": 210,
+          "sharpness": 5.2,
+          "decode": 0
+        },
+        {
+          "focus": 220,
+          "sharpness": 5.3,
+          "decode": 0
+        },
+        {
+          "focus": 230,
+          "sharpness": 5.2,
+          "decode": 0
+        },
+        {
+          "focus": 240,
+          "sharpness": 5.3,
+          "decode": 0
+        },
+        {
+          "focus": 250,
+          "sharpness": 5.3,
+          "decode": 0
+        }
+      ]
+    }
+  ]
+}

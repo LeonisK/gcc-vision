@@ -1,0 +1,16 @@
+﻿mode,decoder,distance_m,angle_deg,trial,qr_px,module_px,ok,fmt_ok,data,expected,reason,ms,d_actual_m,yaw_actual_deg,d_measured_m
+camera,opencv,1.5,0.0,0,75.68,2.61,False,False,,,检出但解码失败,59.92,1.5,0.0,
+camera,opencv,1.5,0.0,1,75.68,2.61,True,True,452+321+254+312,,,60.188,1.5,0.0,1.101
+camera,opencv,1.5,0.0,2,75.68,2.61,False,False,,,检出但解码失败,61.916,1.5,0.0,
+camera,opencv,1.5,0.0,3,75.68,2.61,False,False,,,没检出码,35.54,1.5,0.0,
+camera,opencv,1.5,0.0,4,75.68,2.61,False,False,,,没检出码,34.061,1.5,0.0,
+camera,opencv,1.5,0.0,5,75.68,2.61,False,False,,,没检出码,38.701,1.5,0.0,
+camera,opencv,1.5,0.0,6,75.68,2.61,False,False,,,没检出码,35.062,1.5,0.0,
+camera,opencv,1.5,0.0,7,75.68,2.61,False,False,,,没检出码,33.568,1.5,0.0,
+camera,opencv,1.5,0.0,8,75.68,2.61,False,False,,,没检出码,33.924,1.5,0.0,
+camera,opencv,1.5,0.0,9,75.68,2.61,False,False,,,检出但解码失败,61.746,1.5,0.0,
+camera,opencv,1.5,0.0,10,75.68,2.61,True,True,452+321+254+312,,,63.308,1.5,0.0,1.138
+camera,opencv,1.5,0.0,11,75.68,2.61,False,False,,,检出但解码失败,61.154,1.5,0.0,
+camera,opencv,1.5,0.0,12,75.68,2.61,False,False,,,没检出码,33.899,1.5,0.0,
+camera,opencv,1.5,0.0,13,75.68,2.61,False,False,,,没检出码,37.442,1.5,0.0,
+camera,opencv,1.5,0.0,14,75.68,2.61,False,False,,,检出但解码失败,59.704,1.5,0.0,
