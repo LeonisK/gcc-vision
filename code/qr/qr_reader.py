@@ -87,6 +87,7 @@ class QrResult:
         self.confirmed = False
         self.reason = ""
         self.log = []          # 逐帧的失败原因，最多留 8 条
+        self.frame_log = []    # 逐帧记录（给验收/调参用，不进对外 JSON）
         self.box = None        # 码的四角像素坐标（画图用）
 
     def as_dict(self):
@@ -239,6 +240,8 @@ class QrReader:
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY) if frame.ndim == 3 else frame
             result.frames += 1
             ok, text, box, reason = self._decode_frame(gray)
+            result.frame_log.append({"ok": bool(ok), "text": text if ok else "",
+                                     "reason": reason, "ts": time.perf_counter() - started})
             if ok:
                 if self.require_format and not QR_PATTERN.fullmatch(text):
                     bad[text] += 1
