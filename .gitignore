@@ -12,4 +12,5 @@ desktop.ini
 data/captures/*
 data/videos/*
 data/debug/*
+data/calib/images_*/
 config/calibration.prev.json

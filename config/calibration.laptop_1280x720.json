@@ -1,0 +1,232 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-01 22:37:30",
+  "tool": "code/calib/calibrate.py",
+  "image_size": [
+    1280,
+    720
+  ],
+  "board": {
+    "cols": 9,
+    "rows": 6,
+    "square_mm": 20.0
+  },
+  "camera_matrix": [
+    [
+      837.4760594888601,
+      0.0,
+      659.2288097322058
+    ],
+    [
+      0.0,
+      833.0915842677259,
+      359.68069188640374
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "dist_coeffs": [
+    -0.006407849806363555,
+    0.14239041300193,
+    0.0007397759325631452,
+    0.004173734191701763,
+    -0.30540214966719376
+  ],
+  "rms_px": 0.2319,
+  "rms_threshold_px": 0.5,
+  "ok": true,
+  "num_images_total": 30,
+  "num_images_detected": 30,
+  "num_images_used": 30,
+  "pruned": [],
+  "coverage": {
+    "cells_covered": 9,
+    "cells_missing": []
+  },
+  "warning": [],
+  "per_image": [
+    {
+      "file": "calib_20261201_223417.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2102
+    },
+    {
+      "file": "calib_20261201_223425.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1915
+    },
+    {
+      "file": "calib_20261201_223431.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1946
+    },
+    {
+      "file": "calib_20261201_223435.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2808
+    },
+    {
+      "file": "calib_20261201_223455.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2293
+    },
+    {
+      "file": "calib_20261201_223459.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2044
+    },
+    {
+      "file": "calib_20261201_223502.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.237
+    },
+    {
+      "file": "calib_20261201_223504.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2101
+    },
+    {
+      "file": "calib_20261201_223508.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2022
+    },
+    {
+      "file": "calib_20261201_223512.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.3327
+    },
+    {
+      "file": "calib_20261201_223518.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2822
+    },
+    {
+      "file": "cap_20261201_222841.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1588
+    },
+    {
+      "file": "cap_20261201_222843.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1655
+    },
+    {
+      "file": "cap_20261201_222844.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1643
+    },
+    {
+      "file": "cap_20261201_222845.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1526
+    },
+    {
+      "file": "cap_20261201_222846.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1632
+    },
+    {
+      "file": "cap_20261201_222847.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1711
+    },
+    {
+      "file": "cap_20261201_222848.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1676
+    },
+    {
+      "file": "cap_20261201_222849.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1609
+    },
+    {
+      "file": "cap_20261201_222850.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1565
+    },
+    {
+      "file": "cap_20261201_222852.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1885
+    },
+    {
+      "file": "cap_20261201_222853.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1953
+    },
+    {
+      "file": "cap_20261201_222854.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1821
+    },
+    {
+      "file": "cap_20261201_222856.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.2757
+    },
+    {
+      "file": "cap_20261201_222857.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.204
+    },
+    {
+      "file": "cap_20261201_222901.jpg",
+      "method": "classic",
+      "used": true,
+      "rms_px": 0.1793
+    },
+    {
+      "file": "cap_20261201_222904.jpg",
+      "method": "classic",
+      "used": true,
+      "rms_px": 0.1818
+    },
+    {
+      "file": "cap_20261201_222905.jpg",
+      "method": "classic",
+      "used": true,
+      "rms_px": 0.1883
+    },
+    {
+      "file": "cap_20261201_222909.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1886
+    },
+    {
+      "file": "cap_20261201_222910.jpg",
+      "method": "SB",
+      "used": true,
+      "rms_px": 0.1827
+    }
+  ]
+}

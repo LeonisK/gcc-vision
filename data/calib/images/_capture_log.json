@@ -1,0 +1,306 @@
+{
+  "created_at": "2026-12-05 16:10:33",
+  "profile": "c920_720p",
+  "board": {
+    "cols": 9,
+    "rows": 6
+  },
+  "camera": {
+    "profile": "c920_720p",
+    "source": "1",
+    "backend": "dshow",
+    "is_file": false,
+    "open_seconds": 3.82,
+    "requested": {
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "fourcc": "MJPG"
+    },
+    "actual": {
+      "width": 1280,
+      "height": 720,
+      "fourcc": "MJPG",
+      "fps_reported": 30.0,
+      "measured_fps": 18.8
+    },
+    "frames_read": 444,
+    "controls": [
+      {
+        "name": "auto_exposure",
+        "requested": 0.25,
+        "readback": -1.0,
+        "status": "不支持"
+      },
+      {
+        "name": "exposure",
+        "requested": -5.0,
+        "readback": -5.0,
+        "status": "生效"
+      },
+      {
+        "name": "gain",
+        "requested": 200.0,
+        "readback": 200.0,
+        "status": "生效"
+      },
+      {
+        "name": "auto_white_balance",
+        "requested": 0.0,
+        "readback": 0.0,
+        "status": "生效"
+      },
+      {
+        "name": "focus",
+        "requested": 10.0,
+        "readback": 10.0,
+        "status": "生效"
+      }
+    ]
+  },
+  "files": [
+    {
+      "file": "calib_20261205_161009.jpg",
+      "time": "2026-12-05 16:10:09",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 93.7,
+      "center": [
+        544.2,
+        365.5
+      ],
+      "area": 199035.4
+    },
+    {
+      "file": "calib_20261205_161013.jpg",
+      "time": "2026-12-05 16:10:13",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 48.8,
+      "center": [
+        544.1,
+        365.5
+      ],
+      "area": 199010.9
+    },
+    {
+      "file": "calib_20261205_161014.jpg",
+      "time": "2026-12-05 16:10:14",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 49.0,
+      "center": [
+        544.1,
+        365.5
+      ],
+      "area": 199044.0
+    },
+    {
+      "file": "calib_20261205_161015.jpg",
+      "time": "2026-12-05 16:10:15",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 50.1,
+      "center": [
+        544.1,
+        365.5
+      ],
+      "area": 198988.2
+    },
+    {
+      "file": "calib_20261205_161020.jpg",
+      "time": "2026-12-05 16:10:20",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 28.6,
+      "center": [
+        646.7,
+        368.5
+      ],
+      "area": 196595.5
+    },
+    {
+      "file": "calib_20261205_161021.jpg",
+      "time": "2026-12-05 16:10:21",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 24.0,
+      "center": [
+        639.4,
+        354.2
+      ],
+      "area": 197285.9
+    },
+    {
+      "file": "calib_20261205_161021.jpg",
+      "time": "2026-12-05 16:10:21",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 47.7,
+      "center": [
+        643.2,
+        357.4
+      ],
+      "area": 196761.8
+    },
+    {
+      "file": "calib_20261205_161022.jpg",
+      "time": "2026-12-05 16:10:22",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 47.8,
+      "center": [
+        642.7,
+        357.0
+      ],
+      "area": 196754.8
+    },
+    {
+      "file": "calib_20261205_161022.jpg",
+      "time": "2026-12-05 16:10:22",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 48.3,
+      "center": [
+        642.4,
+        356.8
+      ],
+      "area": 196768.2
+    },
+    {
+      "file": "calib_20261205_161022.jpg",
+      "time": "2026-12-05 16:10:22",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 47.9,
+      "center": [
+        642.5,
+        357.1
+      ],
+      "area": 196776.0
+    },
+    {
+      "file": "calib_20261205_161022.jpg",
+      "time": "2026-12-05 16:10:22",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 47.6,
+      "center": [
+        642.0,
+        356.4
+      ],
+      "area": 196771.7
+    },
+    {
+      "file": "calib_20261205_161030.jpg",
+      "time": "2026-12-05 16:10:30",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 45.8,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200630.4
+    },
+    {
+      "file": "calib_20261205_161031.jpg",
+      "time": "2026-12-05 16:10:31",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 45.9,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200663.8
+    },
+    {
+      "file": "calib_20261205_161031.jpg",
+      "time": "2026-12-05 16:10:31",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 46.2,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200632.8
+    },
+    {
+      "file": "calib_20261205_161032.jpg",
+      "time": "2026-12-05 16:10:32",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 46.2,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200614.3
+    },
+    {
+      "file": "calib_20261205_161032.jpg",
+      "time": "2026-12-05 16:10:33",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 45.9,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200646.9
+    },
+    {
+      "file": "calib_20261205_161033.jpg",
+      "time": "2026-12-05 16:10:33",
+      "method": "SB",
+      "corners": 54,
+      "sharpness": 46.4,
+      "center": [
+        540.0,
+        349.6
+      ],
+      "area": 200698.2
+    }
+  ],
+  "coverage": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      0
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ]
+  ],
+  "coverage_missing": []
+}

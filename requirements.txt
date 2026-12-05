@@ -1,0 +1,14 @@
+# 视觉模块的 Python 依赖（Windows 和树莓派用同一份）
+#
+# 第一次安装：
+#   python -m venv .venv
+#   .venv\Scripts\activate        （树莓派上是 source .venv/bin/activate）
+#   pip install -r requirements.txt
+#
+# 说明：opencv-contrib-python 比 opencv-python 大一点，但后面手眼标定/ArUco 会用到。
+opencv-contrib-python>=4.10
+numpy>=1.26
+
+# 下面两个现在还用不到，到对应阶段再取消注释安装：
+# zxing-cpp>=2.2      # 阶段2：二维码解码（树莓派上可能需要现场编译，比较慢）
+# pyserial>=3.5       # 阶段6：串口通信

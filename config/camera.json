@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "_说明": "视觉模块配置。改完直接重跑脚本，不需要改代码。profiles 里每个 profile 是一套相机参数，脚本用 --profile 选择，active_profile 是默认。source 填 0/1 表示摄像头索引，填路径表示视频文件（Windows）或 /dev/video0（树莓派）。controls 里 null 表示“不动这个参数”。路径都相对仓库根目录。",
+  "active_profile": "c920_720p",
+  "profiles": {
+    "c920_720p": {
+      "_说明": "罗技 C920（USB UVC），Windows 开发默认。720p MJPG 实测 30 fps；曝光 -5、gain 200、对焦锁定 10（2026-12-05 扫焦结果，SHARP 最高约 81）。换分辨率/距离都要重标。",
+      "source": 1,
+      "backend": "auto",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "fourcc": "MJPG",
+      "buffer_size": 1,
+      "warmup_frames": 10,
+      "controls": {
+        "apply": true,
+        "auto_exposure": false,
+        "exposure": -5,
+        "gain": 200,
+        "brightness": null,
+        "contrast": null,
+        "saturation": null,
+        "auto_white_balance": false,
+        "wb_temperature": null,
+        "focus": 10
+      }
+    },
+    "c920_1080p": {
+      "_说明": "同一颗 C920 的 1080p 档（MJPG 实测约 21 fps），留给二维码远距离识别测试。内参与 720p 不通用，用它就要单独标定。",
+      "source": 1,
+      "backend": "auto",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "fourcc": "MJPG",
+      "buffer_size": 1,
+      "warmup_frames": 10,
+      "controls": {
+        "apply": true,
+        "auto_exposure": false,
+        "exposure": -5,
+        "gain": 200,
+        "brightness": null,
+        "contrast": null,
+        "saturation": null,
+        "auto_white_balance": false,
+        "wb_temperature": null,
+        "focus": null
+      }
+    },
+    "windows_dev": {
+      "_说明": "开发机自带摄像头（旧的 FHD Camera，索引 0），只做兜底。720p 只有 7-10 fps（驱动只给 YUY2），低照度差；标定文件是 calibration.laptop_1280x720.json。",
+      "source": 0,
+      "backend": "auto",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "fourcc": "MJPG",
+      "buffer_size": 1,
+      "warmup_frames": 8,
+      "controls": {
+        "apply": true,
+        "auto_exposure": false,
+        "exposure": -1,
+        "gain": null,
+        "brightness": 0,
+        "contrast": 50,
+        "saturation": 50,
+        "auto_white_balance": false,
+        "wb_temperature": null,
+        "focus": null
+      }
+    },
+    "rpi_usb": {
+      "_说明": "树莓派 + USB 摄像头（Linux / V4L2）。曝光单位是 100µs；C920 在树莓派上同样用 MJPG。等树莓派到了按实测再调。",
+      "source": "/dev/video0",
+      "backend": "v4l2",
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "fourcc": "MJPG",
+      "buffer_size": 1,
+      "warmup_frames": 10,
+      "controls": {
+        "apply": true,
+        "auto_exposure": false,
+        "exposure": 160,
+        "gain": null,
+        "brightness": null,
+        "contrast": null,
+        "saturation": null,
+        "auto_white_balance": false,
+        "wb_temperature": null,
+        "focus": null
+      }
+    }
+  },
+  "chessboard": {
+    "cols": 9,
+    "rows": 6,
+    "square_mm": 20
+  },
+  "collect": {
+    "target_images": 25,
+    "min_sharpness": 60,
+    "cooldown_s": 1
+  },
+  "paths": {
+    "captures": "data/captures",
+    "videos": "data/videos",
+    "calib_images": "data/calib/images",
+    "calib_board": "data/calib/board",
+    "debug": "data/debug",
+    "calibration": "config/calibration.json"
+  }
+}

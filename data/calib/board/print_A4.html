@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>标定棋盘格 9x6 · 20mm</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #111; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  h1 { font-size: 11pt; font-weight: 600; margin: 0 0 3mm 0; }
+  h2 { font-size: 13pt; margin: 0 0 4mm 0; }
+  .page { break-after: page; }
+  .page:last-child { break-after: auto; }
+  img { display: block; }
+  ul { font-size: 10pt; line-height: 1.8; padding-left: 6mm; margin: 0; }
+  li { margin-bottom: 1.5mm; }
+  code { background: #f1f1f1; padding: 0.5mm 1.5mm; border-radius: 1mm; font-size: 9.5pt; }
+  .warn { color: #a33; }
+  .ruler { margin-top: 5mm; }
+  .small { color: #555; font-size: 9pt; }
+</style>
+</head>
+<body>
+<section class="page">
+  <h1>相机标定棋盘格 · 9x6 内角点 · 每格 20 mm · A4 横向 · 缩放 100%</h1>
+  <img src="chessboard_9x6_20mm.png" style="width:229.79mm" alt="chessboard">
+</section>
+<section class="page">
+  <h2>打印与使用说明</h2>
+  <ul>
+    <li><b>打印设置</b>：纸张 A4，方向<b>横向</b>，缩放选 <b>100% / 实际大小</b>，关闭“适合页面 / 缩放以适合”。</li>
+    <li><b>校验尺寸</b>：用尺子量下面这段标尺，应为 <b>100 mm</b>（允许 ±1 mm）。差得多就按比例调打印缩放后重打。</li>
+    <li><b>贴板</b>：整张纸贴到硬纸板、亚克力或铝板上，必须平整。翘边、凹陷会让标定误差明显变大。</li>
+    <li><b>不要裁白边</b>：棋盘格四周的白边是检测算法需要的留白。</li>
+    <li><b>采集</b>：<code>python code/calib/collect.py</code>，把画面九个区域都拍一遍（20-25 张）。</li>
+    <li><b>标定</b>：<code>python code/calib/calibrate.py</code>，RMS 小于 0.5 px 才算通过。</li>
+    <li class="warn">如果实际不是 20 mm 一格，量一格的真实毫米数，改 config/camera.json 里的 chessboard.square_mm。格距只影响物理尺度，不影响内参。</li>
+  </ul>
+  <h2 style="margin-top:8mm">打印缩放校验</h2>
+  <img class="ruler" src="ruler_100mm.png" style="width:109.98mm" alt="ruler">
+  <p class="small">上面这条 100 mm 的尺子：打印后实测应为 100 mm。若明显不是，先解决打印缩放，再开始采集。</p>
+</section>
+</body>
+</html>
