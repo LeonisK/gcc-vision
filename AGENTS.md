@@ -75,7 +75,19 @@
 
 按需创建；新建了就在这一节补一行。
 
-## 9. 红线
+## 9. Git 规范（正式约定 · 2026-12-07）
+
+- **文档 / 进度日志 / 参数小修** → 直接提交到 main。
+- **代码交付（一个阶段、改 code/common/）** → worktree + 分支 + PR：
+  1. 用 DSH 的 create_worktree，或 git worktree add ../工创赛-阶段N -b 阶段N-xxx（**不要**在主目录里开分支同时改代码）
+  2. 在独立目录开发、跑验收
+  3. push 分支 → gh pr create → 自己看一遍 diff → gh pr merge --squash --delete-branch
+- 提交信息：阶段N: 做了什么。
+- PR 正文三行：做了什么 / 怎么验证的 / 风险遗留（模板见 .github/pull_request_template.md）。
+- 合并一律 squash，保持 main 一条线。
+- 比赛前一周冻结流程：直接 main。
+
+## 10. 红线
 
 - 不编规则、尺寸、分数；不确定就标"待核实"。
 - 不删 data/ 里的原始素材。
