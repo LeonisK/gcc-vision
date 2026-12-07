@@ -5,6 +5,7 @@
 ## 仓库
 
 - GitHub：https://github.com/LeonisK/gcc-vision （main 分支）
+- 代码交付走 **worktree + 分支 + PR**，文档直接改 main；规则见 docs/Git工作流.md 和 AGENTS.md 第 9 节
 - 日常提交：`git add -A` → `git commit -m "说明"` → `git push`
 - 推送失败（Connection reset）是网络问题，隔一会儿重试即可；必要时临时挂代理：`git config --global http.proxy http://127.0.0.1:7890`
 
@@ -26,6 +27,7 @@
 | docs/规则摘录.md | 2027 官方命题解析里和视觉相关的条款 + 推论 | 规则更新时改 |
 | docs/摄像头选型.md | 三个候选、判据、下单前验证清单 | 换型号时改 |
 | docs/运行架构.md | Windows 调参 / 树莓派运行 / 电控协作的分工 | 部署方式变了就改 |
+| docs/Git工作流.md | 什么时候直推、什么时候开 worktree+PR | 流程变了就改 |
 | docs/选型方案.md | 软件栈与硬件对比、采购清单、和队友的接口 | 型号/预算变了就改 |
 | docs/视觉实施路线.md | 九个阶段 + 验收标准 + 待确定清单 | 每完成一阶段打勾 |
 | docs/任务表.md | 每周任务与进度 | 每周更新 |
