@@ -122,9 +122,11 @@ def classify(hsv_stat, refs, weights=None, black=None) -> tuple:
         # 黑只看明度。实测暗区彩噪会把黑料的 S 顶到 140 以上（黑本来就没色相，
         # 暗处的 S 是噪声算出来的），用 S 卡黑必然误伤，所以 S 只在显式收紧时生效。
         ok = hsv_stat["v"] <= float(black["v_max"])
-        s_max = float(black.get("s_max", 255.0))
-        if s_max < 255.0:
-            ok = ok and hsv_stat["s"] <= s_max
+        # 光有"暗"不够：红色/绿色的暗部也暗，会被误判成黑（实测 d=0.000 命中）。
+        # 黑没有色度，红绿有——用 Lab 色度 C=sqrt(a²+b²) 做第二道门。
+        cmax = black.get("chroma_max")
+        if cmax is not None and hsv_stat.get("chroma") is not None:
+            ok = ok and float(hsv_stat["chroma"]) <= float(cmax)
         dists["black"] = 0.0 if ok else hsv_distance(
             hsv_stat, refs["black"], weights
         ) + float(black.get("penalty", 0.5))

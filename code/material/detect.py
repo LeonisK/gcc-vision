@@ -138,6 +138,22 @@ def segment(img, seg):
         raise SystemExit(f"segment.roi 太小或越界：{roi}")
     sub = img[y0:y1, x0:x1]
 
+    # 光照归一化：以 ROI 的背景色为基准，把整块缩放到统一亮度。
+    # 为什么必须有：比赛现场亮度事先不知道，固定 ΔE 阈值在暗场景会把淡色物料整块切掉
+    # （2026-12-11 实测：浅蓝在曝光 -5 时 dE=22 能检出，-6 时掉到阈值以下，30 帧里 29 帧 none）。
+    # 归一化后"背景 = 中性灰、亮度固定"，阈值才对亮度不敏感。
+    norm = seg.get("norm") or {}
+    if norm.get("enabled"):
+        # 只用**统一增益**归一亮度，不做逐通道白平衡。
+        # 逐通道版实测会把色相毁掉（蓝的 S 从 70 铺到 253，留一法掉到 76.9%）：
+        # 暗帧里"ROI 中位色"很小，增益被拉到上限，画面整体过曝、颜色塌掉。
+        # 白参考取 ROI 亮度的 90 分位（≈白纸/转盘面），比中位色稳。
+        v_ch = cv2.cvtColor(sub, cv2.COLOR_BGR2HSV)[:, :, 2].astype(np.float32)
+        white = float(np.percentile(v_ch, float(norm.get("white_pct", 90.0))))
+        gain = float(np.clip(float(norm.get("target", 180.0)) / max(white, 8.0),
+                             float(norm.get("min_gain", 0.5)), float(norm.get("max_gain", 2.5))))
+        sub = np.clip(sub.astype(np.float32) * gain, 0, 255).astype(np.uint8)
+
     lab = lab_float(sub)
     hsv = cv2.cvtColor(sub, cv2.COLOR_BGR2HSV)
     bg = np.median(lab.reshape(-1, 3), axis=0)
@@ -208,7 +224,7 @@ def split_piece(piece, min_area, min_dist=40, seed_frac=0.30):
 
 
 # ---------------------------------------------------------------- 判定
-def describe_piece(piece, hsv, refs, decide):
+def describe_piece(piece, hsv, refs, decide, lab=None):
     area = int(piece.sum())
     cnts, _ = cv2.findContours(piece, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     if not cnts:
@@ -229,6 +245,10 @@ def describe_piece(piece, hsv, refs, decide):
                     s_glow=hl.get("s_glow", 20.0), v_high=hl.get("v_high", 100.0))
     if st is None:
         return None
+    if lab is not None:
+        sel = lab[core > 0]
+        ab = np.median(sel[:, 1:], axis=0)
+        st["chroma"] = float(np.hypot(ab[0], ab[1]))
 
     key, dist, dists = classify(st, refs, decide.get("weights"), decide.get("black"))
     reject = float(decide.get("reject", 0.22))
@@ -284,7 +304,9 @@ def merge_fragments(parts, max_area, ratio=0.55, min_touch=20):
 def find_pieces(mask, seg, split):
     min_area = int(seg.get("min_area", 1500))
     max_area = float(seg.get("max_area_ratio", 0.12)) * mask.size
-    min_circ = float(seg.get("min_circularity", 0.30))
+    min_circ = float(seg.get("min_circularity", 0.12))
+    min_solid = float(seg.get("min_solidity", 0.60))
+    max_aspect = float(seg.get("max_aspect", 2.8))
     min_dist = int(seg.get("split_min_dist", 40))
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     pieces = []
@@ -308,7 +330,16 @@ def find_pieces(mask, seg, split):
             c = max(cnts, key=cv2.contourArea)
             per = cv2.arcLength(c, True)
             circ = 4 * np.pi * a / (per * per) if per > 0 else 0.0
-            if circ < min_circ:
+            hull = cv2.convexHull(c)
+            ha = cv2.contourArea(hull)
+            solid = a / ha if ha > 1e-6 else 0.0
+            x, y, bw, bh = cv2.boundingRect(c)
+            aspect = (bw / bh) if bh > 0 else 0.0
+            # 圆度单独用太苛刻：物料侧躺 + 阴影拖尾时圆度会掉到 0.17（实测黑料 6/80 被误筛）。
+            # 改成"实心度 + 长宽比"为主，圆度只做兜底（防止锯齿状的杂乱块）。
+            if circ < min_circ or solid < min_solid:
+                continue
+            if aspect > 0 and not (1.0 / max_aspect <= aspect <= max_aspect):
                 continue
             pieces.append(p)
     if split:
@@ -383,9 +414,10 @@ def detect_frame(frame, cfg, refs, seg, expect, tracker, split):
     img, gains = apply_white_balance(frame, cfg.get("white_balance"))
     mask, origin, sub, hsv, bg = segment(img, seg)
     pieces = find_pieces(mask, seg, split)
+    lab = lab_float(sub)
     items = []
     for p in pieces:
-        it = describe_piece(p, hsv, refs, cfg.get("decide", {}))
+        it = describe_piece(p, hsv, refs, cfg.get("decide", {}), lab=lab)
         if it is None:
             continue
         it["u"] += origin[0]

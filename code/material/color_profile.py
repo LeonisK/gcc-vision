@@ -70,15 +70,20 @@ DEFAULT_SEGMENT = {
     "_说明": "分割参数。roi 和 background 与相机安装位置绑定，装车后必须重填。",
     "roi": None,
     "background": "roi_median",
-    "delta_e_min": 20.0,
+    "delta_e_min": 12.0,
     "delta_e_auto": False,
+    "norm": {"_说明": "统一增益归一亮度（不做逐通道白平衡，那会毁色相）",
+             "enabled": True, "target": 180.0, "white_pct": 90.0,
+             "min_gain": 0.5, "max_gain": 2.5},
     "colored_s_min": 55,
     "dark_v_max": 45,
     "morph_open": 5,
     "morph_close": 5,
     "min_area": 1500,
     "max_area_ratio": 0.12,
-    "min_circularity": 0.30,
+    "min_circularity": 0.12,
+    "min_solidity": 0.60,
+    "max_aspect": 2.8,
     "split_touching": False,
 }
 
@@ -182,6 +187,8 @@ def aggregate(rows):
         "s_p90": float(np.percentile([r["s"] for r in rows], 90)),
         "v_p10": float(np.percentile([r["v"] for r in rows], 10)),
         "v_p90": float(np.percentile([r["v"] for r in rows], 90)),
+        "chroma": float(np.median([r["chroma"] for r in rows if r.get("chroma") is not None]))
+        if any(r.get("chroma") is not None for r in rows) else None,
         "n": len(rows),
     }
 
@@ -209,6 +216,12 @@ def derive_thresholds(records, refs, weights):
         v_max = 45.0
     # 黑只按明度判：暗区彩噪会让 S 飘到 140+，卡 S 只会误伤（2026-12-11 实测）
     s_max = 255.0
+    # 判黑的第二道门：黑没有色度，红绿的暗部有色度
+    if black is not None and black.get("chroma") is not None and colored:
+        cs = [refs[k]["chroma"] for k in colored if refs[k].get("chroma") is not None]
+        chroma_max = float(np.clip((black["chroma"] + min(cs)) / 2.0, 6.0, 40.0)) if cs else 15.0
+    else:
+        chroma_max = 15.0
 
     spread = 0.0
     for key, st in refs.items():
@@ -226,7 +239,7 @@ def derive_thresholds(records, refs, weights):
         for b in CLASS_ORDER[i + 1:]:
             if a in refs and b in refs:
                 pairs.append((hsv_distance(refs[a], refs[b], weights), a, b))
-    return float(v_max), float(s_max), reject, sorted(pairs), spread
+    return float(v_max), float(s_max), reject, sorted(pairs), spread, float(chroma_max)
 
 
 def loo_accuracy(records, weights, black_spec):
@@ -323,8 +336,9 @@ def main(argv=None):
     t.print()
 
     weights = dict(DEFAULT_WEIGHTS)
-    black_v_max, black_s_max, reject, pairs, spread = derive_thresholds(records, refs, weights)
-    black_spec = {"v_max": black_v_max, "s_max": black_s_max, "penalty": 0.5}
+    black_v_max, black_s_max, reject, pairs, spread, chroma_max = derive_thresholds(records, refs, weights)
+    black_spec = {"v_max": black_v_max, "s_max": black_s_max,
+                  "chroma_max": chroma_max, "penalty": 0.5}
 
     title("分离度（两两距离，越小越危险）")
     tp = Table(["pair", "距离", "判定"])
@@ -386,7 +400,8 @@ def main(argv=None):
             "_说明": "判色参数。weights 是归一化 HSV 距离的权重；reject 超出就报 unknown（别硬猜）。",
             "weights": weights,
             "reject": round(reject, 3),
-            "black": {"v_max": round(black_v_max, 1), "s_max": round(black_s_max, 1), "penalty": 0.5},
+            "black": {"v_max": round(black_v_max, 1), "s_max": round(black_s_max, 1),
+                       "chroma_max": round(chroma_max, 1), "penalty": 0.5},
             "highlight": dict(DEFAULT_DECIDE["highlight"]),
         },
         "segment": old.get("segment") or dict(DEFAULT_SEGMENT),

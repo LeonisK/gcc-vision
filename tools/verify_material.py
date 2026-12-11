@@ -203,8 +203,9 @@ def main(argv=None):
                     refs[key] = aggregate(rows)
             if not refs:
                 continue
-            black_v, black_s, reject, _, _ = derive_thresholds(train, refs, weights)
-            black_spec = {"v_max": black_v, "s_max": black_s, "penalty": 0.5}
+            black_v, black_s, reject, _, _, chroma_max = derive_thresholds(train, refs, weights)
+            black_spec = {"v_max": black_v, "s_max": black_s,
+                          "chroma_max": chroma_max, "penalty": 0.5}
             ok = n = 0
             for r in test:
                 if not r.get("stat"):

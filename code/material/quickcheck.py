@@ -65,7 +65,7 @@ def analyze(img, refs, decide, seg, roi=None, split=False):
     frame_area = float(img.shape[0] * img.shape[1])
     objects = []
     for p in pieces:
-        it = describe_piece(p, hsv, refs, decide)
+        it = describe_piece(p, hsv, refs, decide, lab=lab)
         if it is None:
             continue
         it["u"] += origin[0]
