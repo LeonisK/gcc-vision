@@ -142,8 +142,7 @@ def menu_verify() -> None:
 
 def menu_list() -> None:
     if not SAMPLES.is_dir() or not any(SAMPLES.iterdir()):
-        print("
-还没有数据。先选 1 采一轮。")
+        print("\n还没有数据。先选 1 采一轮。")
         return
     run("tools/verify_material.py", "--list")
 
