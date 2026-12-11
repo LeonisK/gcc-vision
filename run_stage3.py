@@ -168,6 +168,15 @@ def menu_live() -> None:
     run("code/material/detect.py", *args)
 
 
+def menu_check() -> None:
+    print()
+    print("机位体检：窗口里按 [ 变暗 / ] 变亮，s 存回配置，q 退出")
+    print("三个指标都绿了再采数据：过曝 <8%、物料 0.5~30%、颜色对")
+    expect = ask("这一轮应该是什么颜色？（red/yellow/blue/green/black/lightblue，不知道就回车跳过）", "")
+    args = ["--expect", expect] if expect else []
+    run("tools/check_shot.py", *args)
+
+
 def main() -> int:
     print()
     print("=" * 62)
@@ -187,6 +196,7 @@ def main() -> int:
         print("  3) 看数据集概况（只列不评）")
         print("  4) 单帧识别一张图（出可视化 + JSON）")
         print("  5) 实时识别（开窗口，q 退出）")
+        print("  6) 机位与曝光体检（采数据前先跑这个）")
         print("  0) 退出")
         choice = ask("选一个", "0")
         if choice in ("0", "q", "quit"):
@@ -201,6 +211,8 @@ def main() -> int:
             menu_once()
         elif choice == "5":
             menu_live()
+        elif choice == "6":
+            menu_check()
         else:
             print("没有这一项")
             continue
