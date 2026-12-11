@@ -42,8 +42,15 @@ import cv2  # noqa: E402
 from common.camera import Camera  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.console import info, ok, setup_console, title, warn  # noqa: E402
+import numpy as np  # noqa: E402
+
 from common.io import imwrite, timestamp  # noqa: E402
-from material.colorstat import CLASS_CN, CLASS_ORDER  # noqa: E402
+from material.colorstat import (  # noqa: E402
+    CLASS_CN,
+    CLASS_ORDER,
+    classify,
+    robust_hsv,
+)
 
 
 def wait_enter(prompt: str, skip: bool) -> bool:
@@ -55,6 +62,62 @@ def wait_enter(prompt: str, skip: bool) -> bool:
     except (EOFError, KeyboardInterrupt):
         return False
     return text.strip().lower() not in ("q", "quit", "exit")
+
+
+def load_refs():
+    """读颜色表，用来做开拍前自检。没有就跳过自检，不挡住采集。"""
+    path = ROOT / "config" / "colors.json"
+    if not path.exists():
+        return None, {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        refs = {c["key"]: {"h": float(c["hsv"][0]), "s": float(c["hsv"][1]),
+                           "v": float(c["hsv"][2])}
+                for c in data.get("classes", [])}
+        return refs or None, data.get("decide", {}) or {}
+    except Exception as exc:
+        warn(f"读颜色表失败（{exc}），跳过开拍前自检")
+        return None, {}
+
+
+def check_center(cam, label, refs, decide, no_prompt):
+    """按 Enter 之后、开拍之前，先看一眼画面正中是不是这个颜色。
+
+    2026-12-11 踩过一次：用户理解成"把六个料一起拍"，结果红那一轮画面中心是白纸
+    （S=37/V=202）、黄那一轮中心是蓝，40 张全废。自检能在 1 秒内拦住这种事。
+    """
+    if not refs:
+        return True
+    frame = None
+    for _ in range(12):
+        frame = cam.read()
+        if frame is not None:
+            break
+    if frame is None:
+        warn("相机没给帧，跳过开拍前自检")
+        return True
+    h, w = frame.shape[:2]
+    hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+    box = hsv[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
+    st = robust_hsv(box.reshape(-1, 3))
+    if st is None:
+        return True
+    key, dist, _ = classify(st, refs, decide.get("weights"), decide.get("black"))
+    reject = float(decide.get("reject", 0.25))
+    if key == label and dist <= reject * 2:
+        ok(f"开拍前自检：画面中心是{CLASS_CN[label]}（d={dist:.2f}）")
+        return True
+    shown = CLASS_CN.get(key, "未知") if key else "未知"
+    warn(f"开拍前自检：画面中心看起来是【{shown}】，不是【{CLASS_CN[label]}】")
+    print("      —— 物料是不是没放在正中？一轮只能有一个颜色在画面里。")
+    if no_prompt:
+        return True
+    print("      按 Enter 仍然开拍，输入 n 换好再来")
+    try:
+        text = input("      > ").strip().lower()
+    except (EOFError, KeyboardInterrupt):
+        return False
+    return text not in ("n", "no", "q")
 
 
 def countdown(cam, seconds, label, no_window):
@@ -80,6 +143,8 @@ def capture_burst(cam, count, interval, label, session, out_dir, no_window, note
     meta = []
     shots = 0
     t0 = time.time()
+    prev = None          # 上一张的中心缩略图，用来量"这批到底变没变"
+    diffs = []
     while shots < count:
         frame = cam.read()
         if frame is None:
@@ -111,6 +176,11 @@ def capture_burst(cam, count, interval, label, session, out_dir, no_window, note
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
         h, w = frame.shape[:2]
         c = hsv[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
+        center = cv2.resize(gray[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)],
+                            (64, 64), interpolation=cv2.INTER_AREA).astype(np.int16)
+        if prev is not None:
+            diffs.append(float(np.abs(center - prev).mean()))
+        prev = center
         meta.append({
             "file": name, "label": label, "session": session,
             "time": timestamp("%Y-%m-%d %H:%M:%S"),
@@ -120,7 +190,7 @@ def capture_burst(cam, count, interval, label, session, out_dir, no_window, note
             "note": note,
         })
         shots += 1
-    return meta
+    return meta, diffs
 
 
 def main(argv=None):
@@ -143,6 +213,7 @@ def main(argv=None):
         raise SystemExit(f"不认识的��色：{bad}；可选 {', '.join(CLASS_ORDER)}")
 
     session = (args.session or timestamp("%Y%m%d_%H%M")).strip()
+    refs, decide = load_refs()
     cfg = load_config()
     profile = cfg.profile(args.profile)
     cam = Camera(profile)
@@ -164,14 +235,23 @@ def main(argv=None):
         print("  3) 按 Enter 开始；开始后请慢慢转动它 → 左右挪动 → 稍微倾斜")
         if not wait_enter("  准备好按 Enter（q 退出）> ", args.no_prompt):
             break
+        if not check_center(cam, label, refs, decide, args.no_prompt):
+            break
         countdown(cam, 3.0, label, args.no_window)
-        meta = capture_burst(cam, args.count, args.interval, label, session,
-                             out_dir, args.no_window, args.notebook)
+        meta, diffs = capture_burst(cam, args.count, args.interval, label, session,
+                                    out_dir, args.no_window, args.notebook)
         if meta:
             (out_dir / "meta.json").write_text(
                 json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         vs = [m["center_V"] for m in meta]
         info(f"{CLASS_CN[label]}：{len(meta)} 张，中心亮度 {min(vs):.0f}~{max(vs):.0f}")
+        if diffs:
+            mean_d = float(np.mean(diffs))
+            info(f"帧间变化 {mean_d:.1f}（最小 {min(diffs):.1f} / 最大 {max(diffs):.1f}）")
+            if mean_d < 4.0:
+                warn("这批几乎没有变化——拍的时候要转动物料、挪位置，否则 40 张等于 1 张")
+            elif mean_d > 45.0:
+                warn("变化过大——别把相机也晃了，动的是物料")
         total += len(meta)
 
     cam.close()
