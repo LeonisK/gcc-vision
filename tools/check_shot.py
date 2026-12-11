@@ -91,6 +91,8 @@ def main(argv=None):
     ap.add_argument("--profile", default=None)
     ap.add_argument("--expect", default=None, help="这一轮应该是什么颜色（如 red）")
     ap.add_argument("--colors", default=str(ROOT / "config" / "colors.json"))
+    ap.add_argument("--de", type=float, default=None,
+                    help="临时覆盖分割的 ΔE 阈值（试小一点能不能把淡色物料切稳）")
     args = ap.parse_args(argv)
 
     expect = (args.expect or "").strip().lower() or None
@@ -98,6 +100,10 @@ def main(argv=None):
         raise SystemExit(f"--expect 只能是 {', '.join(CLASS_ORDER)}")
 
     refs, decide, seg, _ = load_colors(args.colors)
+    if args.de is not None:
+        seg = dict(seg)
+        seg["delta_e_min"] = float(args.de)
+        info(f"本次临时使用 ΔE 阈值 {args.de}")
     cfg = load_config()
     profile = cfg.profile(args.profile)
     cam = Camera(profile)
@@ -110,6 +116,7 @@ def main(argv=None):
 
     frames = 0
     fps = 0.0
+    fps_n = 0
     t_last = time.perf_counter()
     # 抖动统计：最近 30 帧的判定分布 + 面积稳定度。单帧看着跳不算数，
     # 要量化"到底有多不稳、跳到哪去了"才有得修。
@@ -121,8 +128,10 @@ def main(argv=None):
             continue
         frames += 1
         now = time.perf_counter()
-        if now - t_last > 0.3:
-            fps = 1.0 / max(now - t_last, 1e-6)
+        fps_n += 1
+        if now - t_last >= 1.0:
+            fps = fps_n / (now - t_last)      # 真实帧率：1 秒里处理了多少帧
+            fps_n = 0
             t_last = now
         rep = analyze(frame, refs, decide, seg)
         good, lines = verdict(rep, expect)
@@ -136,6 +145,11 @@ def main(argv=None):
             if area_hist:
                 arr = np.array(area_hist)
                 lines.append(f"area {arr.mean():.2f}% +-{arr.std():.2f}")
+        if rep["objects"]:
+            o = rep["objects"][0]
+            bs, bv = o["bg_sv"]
+            lines.append(f"dE {o['bg_de']:.0f} (thr {seg.get('delta_e_min', 20):.0f})  "
+                         f"obj S{o['hsv']['s']:.0f} V{o['hsv']['v']:.0f}  bg S{bs:.0f} V{bv:.0f}")
 
         vis = frame.copy()
         roi = rep["roi"]

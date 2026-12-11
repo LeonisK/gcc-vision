@@ -16,7 +16,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .detect import describe_piece, find_pieces, segment
+from .colorstat import body_mask
+from .detect import describe_piece, find_pieces, lab_float, segment
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -59,6 +60,7 @@ def analyze(img, refs, decide, seg, roi=None, split=False):
         seg2["roi"] = [int(w * 0.15), int(h * 0.15), int(w * 0.85), int(h * 0.85)]
 
     mask, origin, sub, hsv, bg = segment(img, seg2)
+    lab = lab_float(sub)
     pieces = find_pieces(mask, seg2, split)
     frame_area = float(img.shape[0] * img.shape[1])
     objects = []
@@ -69,6 +71,16 @@ def analyze(img, refs, decide, seg, roi=None, split=False):
         it["u"] += origin[0]
         it["v"] += origin[1]
         it["area_frac"] = float(it["area"] / frame_area * 100.0)
+        # 与背景的色差：这是"这块到底能不能稳定分割出来"的直接量化。
+        # 浅蓝实测只有 31.8（红 74/黑 66/蓝 58.6），阈值 20 时余量最小。
+        m = body_mask(p) > 0
+        if int(m.sum()) > 50:
+            obj_lab = np.median(lab[m], axis=0)
+            it["bg_de"] = float(np.linalg.norm(obj_lab - np.asarray(bg, dtype=np.float64)))
+        else:
+            it["bg_de"] = 0.0
+        # 背景自身的饱和度/明度：偏蓝或偏灰时分割会更难
+        it["bg_sv"] = (float(np.median(hsv[:, :, 1])), float(np.median(hsv[:, :, 2])))
         it["piece"] = p
         objects.append(it)
     objects.sort(key=lambda o: o["area"], reverse=True)
