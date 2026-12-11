@@ -1,0 +1,96 @@
+{
+  "image": "data/material/frames/frame_20261211_2030.jpg",
+  "note": "2026-12-11 白纸+室内顶灯，曝光-5 增益200 锁焦10；每色在侧面 50%/68%/85% 高度各取一点（避开顶面肩部）",
+  "points": [
+    {
+      "label": "red",
+      "x": 470,
+      "y": 233
+    },
+    {
+      "label": "red",
+      "x": 470,
+      "y": 264
+    },
+    {
+      "label": "red",
+      "x": 470,
+      "y": 294
+    },
+    {
+      "label": "black",
+      "x": 650,
+      "y": 230
+    },
+    {
+      "label": "black",
+      "x": 650,
+      "y": 259
+    },
+    {
+      "label": "black",
+      "x": 650,
+      "y": 286
+    },
+    {
+      "label": "blue",
+      "x": 825,
+      "y": 240
+    },
+    {
+      "label": "blue",
+      "x": 825,
+      "y": 269
+    },
+    {
+      "label": "blue",
+      "x": 825,
+      "y": 296
+    },
+    {
+      "label": "lightblue",
+      "x": 435,
+      "y": 393
+    },
+    {
+      "label": "lightblue",
+      "x": 435,
+      "y": 420
+    },
+    {
+      "label": "lightblue",
+      "x": 435,
+      "y": 447
+    },
+    {
+      "label": "yellow",
+      "x": 640,
+      "y": 405
+    },
+    {
+      "label": "yellow",
+      "x": 640,
+      "y": 436
+    },
+    {
+      "label": "yellow",
+      "x": 640,
+      "y": 465
+    },
+    {
+      "label": "green",
+      "x": 820,
+      "y": 400
+    },
+    {
+      "label": "green",
+      "x": 820,
+      "y": 429
+    },
+    {
+      "label": "green",
+      "x": 820,
+      "y": 456
+    }
+  ]
+}

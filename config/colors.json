@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "_说明": "物料颜色表 + 识别参数。classes/decide 是颜色本身；segment/white_balance 与相机安装位置绑定，装车后要重填（重跑 color_profile 会保留这一段）。",
+  "created": "2026-12-11 20:32:21",
+  "source": {
+    "samples": "data\\material\\points_now.json",
+    "n_records": 18,
+    "labels": [
+      "red",
+      "yellow",
+      "blue",
+      "green",
+      "black",
+      "lightblue"
+    ],
+    "accuracy_loo": 1.0
+  },
+  "classes": [
+    {
+      "key": "red",
+      "code": 1,
+      "name": "红",
+      "hsv": [
+        173.0,
+        202.0,
+        126.0
+      ],
+      "hsv_range": {
+        "h": [
+          172.2,
+          173.8
+        ],
+        "s": [
+          196.4,
+          203.6
+        ],
+        "v": [
+          125.2,
+          129.2
+        ]
+      },
+      "n": 3
+    },
+    {
+      "key": "yellow",
+      "code": 2,
+      "name": "黄",
+      "hsv": [
+        16.0,
+        115.0,
+        166.0
+      ],
+      "hsv_range": {
+        "h": [
+          15.2,
+          16.0
+        ],
+        "s": [
+          105.4,
+          118.2
+        ],
+        "v": [
+          164.4,
+          174.0
+        ]
+      },
+      "n": 3
+    },
+    {
+      "key": "blue",
+      "code": 3,
+      "name": "蓝",
+      "hsv": [
+        106.0,
+        234.0,
+        97.0
+      ],
+      "hsv_range": {
+        "h": [
+          105.2,
+          106.0
+        ],
+        "s": [
+          234.0,
+          234.8
+        ],
+        "v": [
+          96.2,
+          105.8
+        ]
+      },
+      "n": 3
+    },
+    {
+      "key": "green",
+      "code": 4,
+      "name": "绿",
+      "hsv": [
+        85.0,
+        170.0,
+        99.0
+      ],
+      "hsv_range": {
+        "h": [
+          85.0,
+          86.6
+        ],
+        "s": [
+          138.0,
+          171.6
+        ],
+        "v": [
+          92.6,
+          130.2
+        ]
+      },
+      "n": 3
+    },
+    {
+      "key": "black",
+      "code": 5,
+      "name": "黑",
+      "hsv": [
+        113.0,
+        96.0,
+        35.0
+      ],
+      "hsv_range": {
+        "h": [
+          110.6,
+          118.6
+        ],
+        "s": [
+          55.2,
+          107.2
+        ],
+        "v": [
+          33.4,
+          39.8
+        ]
+      },
+      "n": 3
+    },
+    {
+      "key": "lightblue",
+      "code": 6,
+      "name": "浅蓝",
+      "hsv": [
+        103.0,
+        154.0,
+        159.0
+      ],
+      "hsv_range": {
+        "h": [
+          103.0,
+          103.0
+        ],
+        "s": [
+          152.4,
+          154.8
+        ],
+        "v": [
+          159.0,
+          163.8
+        ]
+      },
+      "n": 3
+    }
+  ],
+  "decide": {
+    "_说明": "判色参数。weights 是归一化 HSV 距离的权重；reject 超出就报 unknown（别硬猜）。",
+    "weights": {
+      "h": 2.0,
+      "s": 1.0,
+      "v": 0.4
+    },
+    "reject": 0.332,
+    "black": {
+      "v_max": 58.2,
+      "s_max": 255.0,
+      "penalty": 0.5
+    },
+    "highlight": {
+      "v_glow": 248.0,
+      "s_glow": 20.0,
+      "v_high": 100.0
+    }
+  },
+  "segment": {
+    "_说明": "分割参数。roi 和 background 与相机安装位置绑定，装车后必须重填。",
+    "roi": [
+      250,
+      100,
+      950,
+      500
+    ],
+    "background": "roi_median",
+    "delta_e_min": 20.0,
+    "colored_s_min": 55,
+    "dark_v_max": 45,
+    "morph_open": 5,
+    "morph_close": 5,
+    "min_area": 1500,
+    "max_area_ratio": 0.12,
+    "min_circularity": 0.3,
+    "split_touching": false
+  },
+  "white_balance": {
+    "_说明": "软件白平衡：用画面里一块白纸/白板做参考，逐帧把 RGB 增益拉平。C920 在 Windows/DirectShow 下 WB 色温写不进去（set 返回 False），只能这么做。",
+    "enabled": true,
+    "rect": [
+      255,
+      105,
+      385,
+      175
+    ],
+    "max_gain": 1.6
+  },
+  "vote": {
+    "enabled": true,
+    "radius_px": 80,
+    "window": 5,
+    "min_votes": 2
+  }
+}
