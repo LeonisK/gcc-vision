@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,34 +37,38 @@ from material.quickcheck import analyze, load_colors  # noqa: E402
 
 
 def verdict(rep, expect):
-    """返回 (是否通过, 几行结论)。"""
+    """返回 (是否通过, 几行结论)。
+
+    注意：窗口上的字只能用英文——cv2.putText 不支持中文，写了会显示成 ??????。
+    中文说明走控制台。
+    """
     lines = []
     good = True
     clip = rep["clip_pct"]
     if clip > 15:
-        lines.append(f"过曝 {clip:.0f}%：颜色被洗掉了，按 [ 变暗")
+        lines.append(f"CLIP {clip:.0f}% - too bright, press [ to darken")
         good = False
     elif clip > 8:
-        lines.append(f"过曝 {clip:.0f}%：偏高，建议再暗一点")
+        lines.append(f"CLIP {clip:.1f}% - a bit bright, press [")
         good = False
     else:
-        lines.append(f"过曝 {clip:.1f}%  ok")
+        lines.append(f"CLIP {clip:.1f}%  ok")
 
     objs = rep["objects"]
     if not objs:
-        lines.append("没找到物料：放正中、别贴边缘")
+        lines.append("NO OBJECT - put it in the middle")
         return False, lines
     top = objs[0]
     frac = top["area_frac"]
-    lines.append(f"物料 {top['key']}#{top['code']} 占画面 {frac:.1f}%  d={top['dist']:.2f}")
+    lines.append(f"OBJ {top['key']}#{top['code']}  {frac:.1f}%  d={top['dist']:.2f}")
     if frac < 0.5:
-        lines.append("物料太小：相机再近一点（或物料再往中间放）")
+        lines.append("TOO SMALL - move camera closer")
         good = False
     if expect and top["key"] != expect:
-        lines.append(f"颜色不对：期望 {CLASS_CN.get(expect, expect)}，实际 {top['key']}")
+        lines.append(f"WRONG COLOR - expect {expect}, got {top['key']}")
         good = False
     if len(objs) > 1:
-        lines.append(f"画面里有 {len(objs)} 块候选，最好只留一个")
+        lines.append(f"noise blobs: {len(objs) - 1} (ignored)")
     return good, lines
 
 
@@ -101,29 +106,35 @@ def main(argv=None):
     print()
 
     frames = 0
+    fps = 0.0
+    t_last = time.perf_counter()
     while True:
         frame = cam.read()
         if frame is None:
             continue
         frames += 1
+        now = time.perf_counter()
+        if now - t_last > 0.3:
+            fps = 1.0 / max(now - t_last, 1e-6)
+            t_last = now
         rep = analyze(frame, refs, decide, seg)
         good, lines = verdict(rep, expect)
 
         vis = frame.copy()
         roi = rep["roi"]
-        cv2.rectangle(vis, (int(roi[0]), int(roi[1])), (int(roi[2]), int(roi[3])), (90, 90, 90), 1)
+        cv2.rectangle(vis, (int(roi[0]), int(roi[1])), (int(roi[2]), int(roi[3])), (110, 110, 110), 1)
         ox, oy = rep["origin"]
-        for it in rep["objects"][:3]:
-            cnts, _ = cv2.findContours(it["piece"], cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            for c in cnts:
-                cv2.drawContours(vis, [c + [[ox, oy]]], -1, (0, 220, 0), 2)
+        # 只画最大的一块（真正的物料）；其余候选只是噪声，画出来反而让人以为检测乱了
         if rep["objects"]:
             t = rep["objects"][0]
-            cv2.putText(vis, f"{t['key']} {t['area_frac']:.1f}%", (20, 120),
+            cnts, _ = cv2.findContours(t["piece"], cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            for c in cnts:
+                cv2.drawContours(vis, [c + [[ox, oy]]], -1, (0, 220, 0), 2)
+            cv2.putText(vis, f"{t['key']} {t['area_frac']:.1f}%", (20, 130),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 220, 0), 2, cv2.LINE_AA)
 
         color = (90, 255, 140) if good else (0, 120, 255)
-        draw_hud(vis, [f"exp {exposure}  clip {rep['clip_pct']:.1f}%  frames {frames}"] + lines,
+        draw_hud(vis, [f"exp {exposure}  {fps:.1f} fps  (no frames saved)"] + lines,
                  color=color, line_h=20)
         cv2.imshow("check_shot  [ ]=exposure  s=save  q=quit", vis)
         key = cv2.waitKey(1) & 0xFF
