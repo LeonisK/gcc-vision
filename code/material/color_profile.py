@@ -44,6 +44,7 @@ import cv2  # noqa: E402
 
 from common.console import Table, info, setup_console, title, warn  # noqa: E402
 from common.io import imread, imwrite, timestamp  # noqa: E402
+from material import quickcheck  # noqa: E402
 from material.colorstat import (  # noqa: E402
     CLASS_CN,
     CLASS_CODE,
@@ -90,6 +91,12 @@ DEFAULT_WHITE_BALANCE = {
 
 DEFAULT_VOTE = {"enabled": True, "radius_px": 80, "window": 5, "min_votes": 2}
 
+# 取样方式：True = 先分割再在物料上统计（推荐）；False = 取画面中心固定框（老方式）
+SEG_MODE = True
+refs0 = {}
+decide0 = {}
+seg0 = {}
+
 
 # ---------------------------------------------------------------- 取样
 def stats_from_disk(img, x, y, radius):
@@ -120,11 +127,18 @@ def stats_from_samples(samples_dir, frac):
             warn(f"跳过不认识的目录：{sub.name}（标签必须是 {', '.join(CLASS_ORDER)}）")
             continue
         n = 0
-        for path in sorted(list(sub.glob("*.jpg")) + list(sub.glob("*.png"))):
+        # 样本目录是 <颜色>/<session>/，所以用 rglob 递归（2026-12-11 改成带 session 后忘了这点）
+        for path in sorted(list(sub.rglob("*.jpg")) + list(sub.rglob("*.png"))):
             img = imread(path)
-            x0, y0, x1, y1 = center_box(img.shape, frac)
-            hsv = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
-            st = robust_hsv(hsv.reshape(-1, 3))
+            if SEG_MODE:
+                # 先分割、再在物料上统计。固定窗口在物料偏小的时候会量到背景
+                # （2026-12-11 的坑：红料只占画面 1.5%，窗口里 95% 是白纸）
+                rep = quickcheck.analyze(img, refs0, decide0, seg0)
+                st = rep["objects"][0]["hsv"] if rep["objects"] else None
+            else:
+                x0, y0, x1, y1 = center_box(img.shape, frac)
+                hsv = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
+                st = robust_hsv(hsv.reshape(-1, 3))
             if st is None:
                 continue
             records.append({"label": key, "stat": st, "src": path.name})
@@ -185,7 +199,13 @@ def derive_thresholds(records, refs, weights):
     colored = [k for k in refs if k != "black"]
     black = refs.get("black")
     v_colored = [refs[k]["v"] for k in colored]
-    v_max = float(np.clip(min(v_colored) * 0.60 if v_colored else 45.0, 20.0, 70.0))
+    # 黑的门限取"黑料"和"最暗的彩色物料"的中点。不能只按黑料 V 的比例推：
+    # 2026-12-11 整场变亮后黑料 V 从 35 升到 85，而旧规则硬封顶 70，
+    # 黑料直接进不了黑分支、被判成 unknown（39/40 报不出来）。
+    if black is not None and v_colored:
+        v_max = float(np.clip((black["v"] + min(v_colored)) / 2.0, 25.0, 160.0))
+    else:
+        v_max = 45.0
     # 黑只按明度判：暗区彩噪会让 S 飘到 140+，卡 S 只会误伤（2026-12-11 实测）
     s_max = 255.0
 
@@ -267,10 +287,17 @@ def main(argv=None):
     ap.add_argument("--radius", type=int, default=22, help="点选模式下取样的圆盘半径（像素）")
     ap.add_argument("--center-frac", type=float, default=0.5, help="样本模式下取画面正中的比例")
     ap.add_argument("--out", default=str(ROOT / "config" / "colors.json"))
+    ap.add_argument("--colors-file", default=str(ROOT / "config" / "colors.json"),
+                    help="分割时用的参考色（自己），首次没有也没关系")
     ap.add_argument("--dry-run", action="store_true", help="只打印统计，不写文件")
     args = ap.parse_args(argv)
 
     title("取样")
+    global refs0, decide0, seg0
+    try:
+        refs0, decide0, seg0, _ = quickcheck.load_colors(args.colors_file)
+    except Exception:
+        info("还没有颜色表，分割时用空参考色（只取统计，不做分类）")
     if args.samples:
         records = stats_from_samples(args.samples, args.center_frac)
     else:

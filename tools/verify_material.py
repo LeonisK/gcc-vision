@@ -45,14 +45,12 @@ import cv2  # noqa: E402
 
 from common.console import Table, info, setup_console, title, warn  # noqa: E402
 from common.io import imread  # noqa: E402
+from material import quickcheck  # noqa: E402
 from material.colorstat import (  # noqa: E402
     CLASS_CN,
     CLASS_ORDER,
     DEFAULT_WEIGHTS,
-    body_mask,
-    center_box,
     classify,
-    robust_hsv,
 )
 from material.color_profile import aggregate, derive_thresholds  # noqa: E402
 
@@ -86,23 +84,16 @@ def collect_records(samples_dir: Path):
     return records
 
 
-def stat_color(img):
-    """只考判色：取画面正中 50%（样本要求物料居中占 1/3 以上）。"""
-    x0, y0, x1, y1 = center_box(img.shape, 0.5)
-    hsv = cv2.cvtColor(img[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
-    return robust_hsv(hsv.reshape(-1, 3))
+def stat_object(img, refs0, decide, seg):
+    """先找物料再判色：分割出最大的一块，返回它侧面的 HSV 统计。
 
-
-def stat_full(img, colors, detect_mod):
-    """端到端：分割 + 判色，取面积最大的那块当这个物料的结论。"""
-    seg = dict(colors.get("segment") or {})
-    seg["roi"] = None
-    field, origin, sub, hsv, bg = detect_mod.segment(img, seg)
-    pieces = detect_mod.find_pieces(field, seg, False)
-    if not pieces:
-        return None
-    piece = max(pieces, key=lambda p: int(p.sum()))
-    return detect_mod.describe_piece(piece, hsv, detect_mod._REFS, colors.get("decide", {}))
+    不能取"画面中心固定框"——2026-12-11 踩过：物料只占画面 1.5%，中心框里
+    95% 是白纸，量出来是纸的颜色，六类全被判成浅蓝。取样必须落在物料上。
+    """
+    rep = quickcheck.analyze(img, refs0, decide, seg)
+    if not rep["objects"]:
+        return None, rep
+    return rep["objects"][0]["hsv"], rep
 
 
 def confusion_table(pairs, labels):
@@ -163,25 +154,33 @@ def main(argv=None):
         warn("只有一个 session：分组交叉验证退化成'训练集=测试集'，数字会偏乐观")
         warn("想要可信的数，至少采两个不同光照/机位的 session")
 
-    # ---------------- 取每个样本的颜色统计 ----------------
-    if args.mode == "full":
-        import json
-        import material.detect as detect_mod
-        colors = json.loads(Path(args.colors).read_text(encoding="utf-8"))
-        detect_mod._REFS = {c["key"]: {"h": c["hsv"][0], "s": c["hsv"][1], "v": c["hsv"][2]}
-                            for c in colors["classes"]}
-        info("端到端模式：用当前 config/colors.json，不重标（同一批数据校过会更乐观）")
-
+    # ---------------- 取每个样本的颜色统计（先分割，再在物料上统计） ----------------
+    refs0, decide, seg, colors_raw = quickcheck.load_colors(args.colors)
+    missing = 0
     for r in records:
         img = imread(r["path"])
-        if args.mode == "full":
-            item = stat_full(img, colors, detect_mod)
-            r["pred"] = item["key"] if item else "unknown"
-            r["dist"] = item["dist"] if item else 9.99
-        else:
-            r["stat"] = stat_color(img)
-            if r["stat"] is None:
-                r["pred"], r["dist"] = "unknown", 9.99
+        stat, rep = stat_object(img, refs0, decide, seg)
+        r["stat"], r["clip"] = stat, rep["clip_pct"]
+        r["n_obj"] = len(rep["objects"])
+        if stat is None:
+            missing += 1
+            r["pred"], r["dist"] = "unknown", 9.99
+
+    if missing:
+        warn(f"{missing}/{len(records)} 张没分割出物料（记为 unknown，算错）")
+    clips = [r["clip"] for r in records]
+    info(f"过曝比例：中位 {np.median(clips):.1f}% / 最大 {max(clips):.1f}%（>15% 颜色会被洗掉）")
+
+    # ---------------- full 模式：用当前颜色表直接判（不重标） ----------------
+    if args.mode == "full":
+        info("端到端模式：用当前 config/colors.json，不重标")
+        reject0 = float(decide.get("reject", 0.25))
+        for r in records:
+            if not r.get("stat"):
+                continue
+            key, dist, _ = classify(r["stat"], refs0, decide.get("weights"), decide.get("black"))
+            r["pred"] = "unknown" if (key is None or dist > reject0) else key
+            r["dist"] = dist
 
     # ---------------- color 模式：按 session 分组交叉验证 ----------------
     if args.mode == "color":
@@ -209,6 +208,8 @@ def main(argv=None):
             ok = n = 0
             for r in test:
                 if not r.get("stat"):
+                    n += 1                      # 没分割出来 = 判不出 = 错
+                    pairs.append((r["label"], "unknown"))
                     continue
                 key, dist, _ = classify(r["stat"], refs, weights, black_spec)
                 pred = "unknown" if (key is None or dist > reject) else key
