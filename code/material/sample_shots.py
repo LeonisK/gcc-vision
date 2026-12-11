@@ -52,6 +52,9 @@ def main(argv=None):
     ap.add_argument("--ready", type=float, default=3.0, help="开始前的倒计时（秒）")
     ap.add_argument("--profile", default=None)
     ap.add_argument("--out", default=str(ROOT / "data" / "material" / "samples"))
+    ap.add_argument("--session", default="",
+                    help="这一轮的组名（默认用日期时间）。换灯光/换机位要换 session，"
+                         "评测时按 session 分组交叉验证，同一个 session 不能既训又考")
     ap.add_argument("--no-window", action="store_true")
     ap.add_argument("--note", default="", help="记在 meta 里的一句话（灯光、背景、角度等）")
     args = ap.parse_args(argv)
@@ -74,7 +77,8 @@ def main(argv=None):
         if c["status"] != "生效" and c["name"] in ("exposure", "auto_white_balance", "focus"):
             warn(f"{c['name']} 没生效（{c['status']}）——样本会白拍，先解决这个")
 
-    out_dir = Path(args.out) / label
+    session = (args.session or timestamp("%Y%m%d_%H%M")).strip()
+    out_dir = Path(args.out) / label / session
     out_dir.mkdir(parents=True, exist_ok=True)
     meta_path = out_dir / "meta.json"
     meta = []
@@ -125,7 +129,8 @@ def main(argv=None):
         center_v = float(hsv[cy0:cy1, cx0:cx1, 2].mean())
         sharp = float(cv2.Laplacian(gray, cv2.CV_64F).var())
         meta.append({
-            "file": name, "label": label, "time": timestamp("%Y-%m-%d %H:%M:%S"),
+            "file": name, "label": label, "session": session,
+            "time": timestamp("%Y-%m-%d %H:%M:%S"),
             "profile": profile["name"], "center_V": round(center_v, 1),
             "sharpness": round(sharp, 1), "note": args.note,
             "controls": cam.control_report,
@@ -138,7 +143,7 @@ def main(argv=None):
     cam.close()
     if not args.no_window:
         cv2.destroyAllWindows()
-    info(f"共 {shots} 张，存到 {out_dir.relative_to(ROOT).as_posix()}")
+    info(f"共 {shots} 张，存到 {out_dir.relative_to(ROOT).as_posix()}（session={session}）")
     info("六个颜色都拍完后：python code/material/color_profile.py --samples data/material/samples")
     return 0
 
