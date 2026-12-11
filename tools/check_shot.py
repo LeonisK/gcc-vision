@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections import Counter, deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,8 @@ import cv2  # noqa: E402
 from common.camera import Camera  # noqa: E402
 from common.config import load_config  # noqa: E402
 from common.console import info, ok, setup_console, title, warn  # noqa: E402
+import numpy as np  # noqa: E402
+
 from common.viz import draw_hud  # noqa: E402
 from material.colorstat import CLASS_CN, CLASS_ORDER  # noqa: E402
 from material.quickcheck import analyze, load_colors  # noqa: E402
@@ -108,6 +111,10 @@ def main(argv=None):
     frames = 0
     fps = 0.0
     t_last = time.perf_counter()
+    # 抖动统计：最近 30 帧的判定分布 + 面积稳定度。单帧看着跳不算数，
+    # 要量化"到底有多不稳、跳到哪去了"才有得修。
+    keys_hist = deque(maxlen=30)
+    area_hist = deque(maxlen=30)
     while True:
         frame = cam.read()
         if frame is None:
@@ -119,6 +126,16 @@ def main(argv=None):
             t_last = now
         rep = analyze(frame, refs, decide, seg)
         good, lines = verdict(rep, expect)
+
+        keys_hist.append(rep["objects"][0]["key"] if rep["objects"] else "none")
+        if rep["objects"]:
+            area_hist.append(rep["objects"][0]["area_frac"])
+        if len(keys_hist) >= 10:
+            dist = Counter(keys_hist).most_common(4)
+            lines.append(f"last {len(keys_hist)}: " + " ".join(f"{k}:{n}" for k, n in dist))
+            if area_hist:
+                arr = np.array(area_hist)
+                lines.append(f"area {arr.mean():.2f}% +-{arr.std():.2f}")
 
         vis = frame.copy()
         roi = rep["roi"]
