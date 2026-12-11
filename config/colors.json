@@ -203,7 +203,8 @@
     "min_area": 1500,
     "max_area_ratio": 0.12,
     "min_circularity": 0.3,
-    "split_touching": false
+    "split_touching": false,
+    "delta_e_auto": false
   },
   "white_balance": {
     "_说明": "软件白平衡：用画面里一块白纸/白板做参考，逐帧把 RGB 增益拉平。C920 在 Windows/DirectShow 下 WB 色温写不进去（set 返回 False），只能这么做。",

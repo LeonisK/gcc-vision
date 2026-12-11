@@ -147,7 +147,22 @@ def segment(img, seg):
     v = hsv[:, :, 2].astype(np.int16)
     colored = s > int(seg.get("colored_s_min", 55))
     dark = v < int(seg.get("dark_v_max", 45))
-    mask = ((dist > float(seg.get("delta_e_min", 20.0))) & (colored | dark)).astype(np.uint8) * 255
+
+    de_min = float(seg.get("delta_e_min", 20.0))
+    if seg.get("delta_e_auto"):
+        # 自适应阈值：背景占多数，让 Otsu 自己在 ROI 里找分界。
+        # 固定阈值在"背景偏亮/偏蓝、物料又淡"时会把淡色物料的边界切掉一大半，
+        # 表现为时有时无（浅蓝实测 30 帧里 14 帧分割不出来）。
+        dmax = float(dist.max())
+        if dmax > 1e-6:
+            d8 = np.clip(dist / dmax * 255.0, 0, 255).astype(np.uint8)
+            t, _ = cv2.threshold(d8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            auto = float(t) / 255.0 * dmax
+            frac = float((dist > auto).mean())
+            # 只在前景占比合理时采用，否则说明 Otsu 被噪声带偏，退回固定值
+            if 0.002 < frac < 0.30:
+                de_min = float(np.clip(auto, 8.0, 60.0))
+    mask = ((dist > de_min) & (colored | dark)).astype(np.uint8) * 255
 
     k_open = int(seg.get("morph_open", 5))
     k_close = int(seg.get("morph_close", 5))

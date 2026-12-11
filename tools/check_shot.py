@@ -150,6 +150,11 @@ def main(argv=None):
             bs, bv = o["bg_sv"]
             lines.append(f"dE {o['bg_de']:.0f} (thr {seg.get('delta_e_min', 20):.0f})  "
                          f"obj S{o['hsv']['s']:.0f} V{o['hsv']['v']:.0f}  bg S{bs:.0f} V{bv:.0f}")
+            # 前两名距离：看清余量。第一名和第二名差得越小越容易跳。
+            ranked = sorted((d, k) for k, d in (o.get("dists") or {}).items())[:2]
+            if len(ranked) == 2:
+                lines.append(f"d1 {ranked[0][1]} {ranked[0][0]:.2f}   d2 {ranked[1][1]} {ranked[1][0]:.2f}"
+                             f"   margin {ranked[1][0] - ranked[0][0]:.2f}")
 
         vis = frame.copy()
         roi = rep["roi"]

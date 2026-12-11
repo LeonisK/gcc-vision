@@ -71,6 +71,7 @@ DEFAULT_SEGMENT = {
     "roi": None,
     "background": "roi_median",
     "delta_e_min": 20.0,
+    "delta_e_auto": False,
     "colored_s_min": 55,
     "dark_v_max": 45,
     "morph_open": 5,
