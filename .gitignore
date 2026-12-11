@@ -14,3 +14,8 @@ data/videos/*
 data/debug/*
 data/calib/images_*/
 config/calibration.prev.json
+
+# 阶段3 采集的物料样本：几百张图、几十 MB，按需重采，不进 git
+# （颜色表 config/colors.json 是它的产物，那个要进 git）
+data/material/samples/
+config/colors.preview.json
