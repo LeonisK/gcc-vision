@@ -212,10 +212,14 @@ def derive_thresholds(records, refs, weights):
 
     spread = 0.0
     for key, st in refs.items():
-        ds = [hsv_distance(r["stat"], st, weights) for r in records if r["label"] == key]
+        ds = [hsv_distance(r["stat"], st, weights)
+              for r in records if r["label"] == key and r.get("stat")]
         if ds:
             spread = max(spread, float(ds[0]) if len(ds) == 1 else float(np.percentile(ds, 90)))
-    reject = float(np.clip(1.8 * spread, 0.15, 0.45))
+    # 容差下限不能只按"同一 session 内的离散度"推：换灯光/机位后同一颜色会整体漂移，
+    # 只按单 session 推出来的容差（实测 0.15）会把另一个 session 的样本全拒掉
+    # （2026-12-11 两 session 交叉验证：91.0%，其中 8.5% 是拒识而不是判错）。
+    reject = float(np.clip(max(1.8 * spread, 0.25), 0.20, 0.50))
 
     pairs = []
     for i, a in enumerate(CLASS_ORDER):
